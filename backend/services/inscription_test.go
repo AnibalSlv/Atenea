@@ -10,7 +10,7 @@ import (
 func TestAddStudent(t *testing.T) {
 	// Se crea una instancia limpia de la base de datos y el servicio para el test
 	db := database.NewMemoryDB()
-	service := NewUserService(db)
+	service := NewStudentService(db)
 
 	// Casos de prueba (tanto fallidos como exitosos)
 	tests := []struct {
@@ -89,7 +89,7 @@ func TestAddStudent(t *testing.T) {
 
 func TestUpdateStudent(t *testing.T) {
 	db := database.NewMemoryDB()
-	service := NewUserService(db)
+	service := NewStudentService(db)
 
 	validStudent := database.Student{
 		Id:               1,

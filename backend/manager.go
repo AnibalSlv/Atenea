@@ -6,9 +6,10 @@ import (
 )
 
 type BackendManager struct {
-	Login    *services.LoginService
-	Register *services.RegisterService
-	DataUser *services.UserService
+	Login          *services.LoginService
+	Register       *services.RegisterService
+	DataUser       *services.UserService
+	StudentService *services.StudentService
 }
 
 func NewBackendManager(db *database.MemoryDB) *BackendManager {

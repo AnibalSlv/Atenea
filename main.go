@@ -39,6 +39,7 @@ func main() {
 			BackendManager.Login,
 			BackendManager.Register,
 			BackendManager.DataUser,
+			BackendManager.StudentService,
 		},
 	})
 
