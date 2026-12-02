@@ -2,19 +2,23 @@ package services
 
 import (
 	"atenea/backend/database"
-	"fmt"
+	"database/sql"
 )
 
-func WithdrawService(db *database.MemoryDB) *UserService {
-	return &UserService{
+type StudentWithdrawService struct {
+	db *sql.DB
+}
+
+func NewWithdrawService(db *sql.DB) *StudentWithdrawService {
+	return &StudentWithdrawService{
 		db: db,
 	}
 }
 
-func (u *UserService) DeleteStudent(student database.Student, acceptanceLetter bool) (bool, error) {
-	result := u.db.DeleteStudent(student)
-	if !result {
-		return false, fmt.Errorf("Estudiante no encontrado")
-	}
+func (u *StudentWithdrawService) DeleteStudent(student database.Student, acceptanceLetter bool) (bool, error) {
+	// result := u.db.DeleteStudent(student)
+	// if !result {
+	// 	return false, fmt.Errorf("Estudiante no encontrado")
+	// }
 	return true, nil
 }

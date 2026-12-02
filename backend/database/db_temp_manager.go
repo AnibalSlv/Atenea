@@ -5,7 +5,7 @@ type MemoryDB struct {
 	students []Student
 }
 
-func NewMemoryDB() *MemoryDB {
+func NewMemoryDBTemp() *MemoryDB {
 	return &MemoryDB{
 		users: []User{
 			{

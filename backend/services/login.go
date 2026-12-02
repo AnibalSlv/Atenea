@@ -1,21 +1,20 @@
 package services
 
 import (
-	"atenea/backend/database"
-	"fmt"
+	"database/sql"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 type LoginService struct {
-	db *database.MemoryDB
+	db *sql.DB
 
 	// Aquí se podria inyectar una conexion a la base de datos local en el futuro
 	// db *sql.DB
 }
 
 // NewLoginService crea una nueva instancia del servicio
-func NewLoginService(db *database.MemoryDB) *LoginService {
+func NewLoginService(db *sql.DB) *LoginService {
 	return &LoginService{
 		db: db,
 	}
@@ -30,21 +29,21 @@ func checkPasswordHash(password, hash string) bool {
 // -------- Funcion Principal --------
 
 func (l *LoginService) Login(nameInput string, passwordInput string) bool {
-	listUser := l.db.GetAllUser()
+	//listUser := l.db.GetAllUser()
 
-	for i := range listUser {
-		fmt.Printf("Usuario [%d]: %+v\n", i, listUser[i])
-	}
+	// for i := range listUser {
+	// 	fmt.Printf("Usuario [%d]: %+v\n", i, listUser[i])
+	// }
 
-	for _, u := range listUser {
-		if u.Name == nameInput {
+	// for _, u := range listUser {
+	// 	if u.Name == nameInput {
 
-			// Compara la contrasena ingresada por el Hash guardado (la contrasena encriptada)
-			match := checkPasswordHash(passwordInput, u.Password)
+	// 		// Compara la contrasena ingresada por el Hash guardado (la contrasena encriptada)
+	// 		match := checkPasswordHash(passwordInput, u.Password)
 
-			return match
-		}
-	}
+	// 		return match
+	// 	}
+	// }
 
 	return false
 }

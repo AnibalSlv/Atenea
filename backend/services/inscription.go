@@ -2,21 +2,22 @@ package services
 
 import (
 	"atenea/backend/database"
+	"database/sql"
 	"fmt"
 	"strings"
 )
 
-type StudentService struct {
-	db *database.MemoryDB
+type StudentInscriptionService struct {
+	db *sql.DB
 }
 
-func NewStudentService(db *database.MemoryDB) *StudentService {
-	return &StudentService{
+func NewStudentService(db *sql.DB) *StudentInscriptionService {
+	return &StudentInscriptionService{
 		db: db,
 	}
 }
 
-func (u *StudentService) validateStudent(student database.Student) error {
+func (u *StudentInscriptionService) validateStudent(student database.Student) error {
 	if strings.TrimSpace(student.Name) == "" {
 		return fmt.Errorf("falta el nombre del alumno")
 	}
@@ -51,28 +52,13 @@ func (u *StudentService) validateStudent(student database.Student) error {
 	return nil
 }
 
-func (u *StudentService) AddStudent(student database.Student) (bool, error) {
+func (u *StudentInscriptionService) AddStudent(student database.Student) (bool, error) {
 	fmt.Println("---- Verificando datos del alumno ----")
 
 	if err := u.validateStudent(student); err != nil {
 		return false, err
 	}
 
-	u.db.AddStudent(student)
-	return true, nil
-}
-
-func (u *StudentService) UpdateStudent(student database.Student) (bool, error) {
-	fmt.Println("---- Verificando actualización del alumno ----")
-
-	// Validamos también al actualizar para mantener la integridad de los datos
-	if err := u.validateStudent(student); err != nil {
-		return false, err
-	}
-
-	result := u.db.UpdateStudent(student, student.Id)
-	if !result {
-		return false, fmt.Errorf("estudiante no encontrado")
-	}
+	//u.db.AddStudent(student)
 	return true, nil
 }
