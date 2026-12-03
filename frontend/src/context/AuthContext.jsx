@@ -1,11 +1,16 @@
-import { createContext, useContext, useState, useCallback, useRef } from 'react';
-import { Login as AutenticarUsuario } from '../../wailsjs/go/services/LoginService';
-import { GetUser } from '../../wailsjs/go/services/UserService';
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
+import { Login as AutenticarUsuario } from "../../wailsjs/go/services/LoginService";
 
 // ─── Constantes ──────────────────────────────────────────────
 const ROLES = {
-    DIRECTORA: 'directora',
-    ADMIN: 'admin',
+  DIRECTORA: "directora",
+  ADMIN: "admin",
 };
 
 /**
@@ -18,96 +23,95 @@ const ROLES = {
  *   return datosUsuario.Role || ROLES.ADMIN;
  */
 const determinarRol = (nombreUsuario, _datosUsuario) => {
-    const nombreNormalizado = nombreUsuario.trim().toLowerCase();
-    if (nombreNormalizado === 'admin') {
-        return ROLES.DIRECTORA;
-    }
-    return ROLES.ADMIN;
+  const nombreNormalizado = nombreUsuario.trim().toLowerCase();
+  if (nombreNormalizado === "admin") {
+    return ROLES.DIRECTORA;
+  }
+  return ROLES.ADMIN;
 };
 
 // ─── Contexto ────────────────────────────────────────────────
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-    const [usuario, setUsuario] = useState(null);   // { nombre, rol }
-    const [cargando, setCargando] = useState(false);
-    const [error, setError] = useState('');
-    const enviandoRef = useRef(false);
+  const [usuario, setUsuario] = useState(null); // { nombre, rol }
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+  const enviandoRef = useRef(false);
 
-    // ─── Login ───────────────────────────────────────────────
-    const iniciarSesion = useCallback(async (nombreUsuario, contrasena) => {
-        // Bloqueo sincrónico contra doble clic
-        if (enviandoRef.current) return false;
-        enviandoRef.current = true;
-        setCargando(true);
-        setError('');
+  // ─── Login ───────────────────────────────────────────────
+  const iniciarSesion = useCallback(async (nombreUsuario, contrasena) => {
+    // Bloqueo sincrónico contra doble clic
+    if (enviandoRef.current) return false;
+    enviandoRef.current = true;
+    setCargando(true);
+    setError("");
 
-        try {
-            const esValido = await AutenticarUsuario(nombreUsuario, contrasena);
+    try {
+      const esValido = await AutenticarUsuario(nombreUsuario, contrasena);
 
-            if (!esValido) {
-                setError('Usuario o contraseña incorrectos.');
-                return false;
-            }
+      if (!esValido) {
+        setError("Usuario o contraseña incorrectos.");
+        return false;
+      }
 
-            // Obtener datos del usuario para determinar el rol
-            let datosUsuario = null;
-            try {
-                const resultado = await GetUser(nombreUsuario);
-                // GetUser devuelve [User|null, boolean]
-                if (resultado) {
-                    datosUsuario = resultado;
-                }
-            } catch (err) {
-                console.warn('No se pudieron obtener datos del usuario, continuando con rol por defecto:', err);
-            }
-
-            const rol = determinarRol(nombreUsuario, datosUsuario);
-
-            setUsuario({
-                nombre: nombreUsuario,
-                rol,
-            });
-
-            return true;
-        } catch (err) {
-            console.error('Error de conexión con el backend:', err);
-            setError('No se pudo conectar con el servidor.');
-            return false;
-        } finally {
-            enviandoRef.current = false;
-            setCargando(false);
+      // Obtener datos del usuario para determinar el rol
+      let datosUsuario = null;
+      try {
+        const resultado = await GetUser(nombreUsuario);
+        // GetUser devuelve [User|null, boolean]
+        if (resultado) {
+          datosUsuario = resultado;
         }
-    }, []);
+      } catch (err) {
+        console.warn(
+          "No se pudieron obtener datos del usuario, continuando con rol por defecto:",
+          err,
+        );
+      }
 
-    // ─── Logout ──────────────────────────────────────────────
-    const cerrarSesion = useCallback(() => {
-        setUsuario(null);
-        setError('');
-    }, []);
+      const rol = determinarRol(nombreUsuario, datosUsuario);
 
-    // ─── Helpers de rol ──────────────────────────────────────
-    const estaAutenticado = usuario !== null;
-    const esDirectora = usuario?.rol === ROLES.DIRECTORA;
+      setUsuario({
+        nombre: nombreUsuario,
+        rol,
+      });
 
-    // ─── Provider ────────────────────────────────────────────
-    const valor = {
-        usuario,
-        cargando,
-        error,
-        estaAutenticado,
-        esDirectora,
-        iniciarSesion,
-        cerrarSesion,
-        setError,
-        ROLES,
-    };
+      return true;
+    } catch (err) {
+      console.error("Error de conexión con el backend:", err);
+      setError("No se pudo conectar con el servidor.");
+      return false;
+    } finally {
+      enviandoRef.current = false;
+      setCargando(false);
+    }
+  }, []);
 
-    return (
-        <AuthContext.Provider value={valor}>
-            {children}
-        </AuthContext.Provider>
-    );
+  // ─── Logout ──────────────────────────────────────────────
+  const cerrarSesion = useCallback(() => {
+    setUsuario(null);
+    setError("");
+  }, []);
+
+  // ─── Helpers de rol ──────────────────────────────────────
+  const estaAutenticado = usuario !== null;
+  const esDirectora = usuario?.rol === ROLES.DIRECTORA;
+
+  // ─── Provider ────────────────────────────────────────────
+  const valor = {
+    usuario,
+    cargando,
+    error,
+    estaAutenticado,
+    esDirectora,
+    iniciarSesion,
+    cerrarSesion,
+    setError,
+    ROLES,
+  };
+
+  return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }
 
 /**
@@ -115,13 +119,12 @@ export function AuthProvider({ children }) {
  * Lanza un error si se usa fuera del AuthProvider.
  */
 export function useAuth() {
-    const contexto = useContext(AuthContext);
-    if (!contexto) {
-        throw new Error('useAuth debe usarse dentro de un <AuthProvider>.');
-    }
-    return contexto;
+  const contexto = useContext(AuthContext);
+  if (!contexto) {
+    throw new Error("useAuth debe usarse dentro de un <AuthProvider>.");
+  }
+  return contexto;
 }
 
 export { ROLES };
 export default AuthContext;
-

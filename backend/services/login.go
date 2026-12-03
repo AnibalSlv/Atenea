@@ -39,7 +39,7 @@ func (l *LoginService) initTable(ctx context.Context) error {
 	createTableSQL := `
 		CREATE TABLE IF NOT EXISTS users (
 			"ID"	INTEGER,
-			"user"	TEXT NOT NULL,
+			"user"	TEXT NOT NULL UNIQUE,
 			"password"	TEXT NOT NULL,
 			"rol"	TEXT NOT NULL,
 			PRIMARY KEY("ID" AUTOINCREMENT)
@@ -88,7 +88,12 @@ func (l *LoginService) Login(nameInput string, passwordInput string) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	l.initTable(ctx)
+	if err := l.initTable(ctx); err != nil {
+		fmt.Println("[DEBUG initTable error]:", err)
+		return false
+	}
+
+	fmt.Println("[DEBUG initTable]: tabla verificada/creada OK")
 	//listUser := l.db.GetAllUser()
 
 	// for i := range listUser {
