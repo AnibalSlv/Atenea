@@ -11,7 +11,7 @@ type StudentInscriptionService struct {
 	db *sql.DB
 }
 
-func NewStudentService(db *sql.DB) *StudentInscriptionService {
+func NewInscriptionService(db *sql.DB) *StudentInscriptionService {
 	return &StudentInscriptionService{
 		db: db,
 	}

@@ -3,10 +3,9 @@ package database
 import (
 	"database/sql"
 	"fmt"
-	"log"
-)
 
-// $2a$10$Sglgmv9oipzpR4vnlLDRUeAwBohw7LP/Fi5daF.PirWeIATOtmV4S // 1234
+	_ "modernc.org/sqlite"
+)
 
 func NewSqliteDB() (*sql.DB, error) {
 	db, err := sql.Open("sqlite", "atenea_db.db")
@@ -27,7 +26,7 @@ func NewSqliteDB() (*sql.DB, error) {
 
 	for _, p := range pragmas {
 		if _, err := db.Exec(p); err != nil {
-			log.Fatal(err)
+			return nil, fmt.Errorf("[Error_Pargmas]: %w", err)
 		}
 	}
 

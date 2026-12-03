@@ -44,7 +44,10 @@ func main() {
 		Bind: []interface{}{
 			app,
 			BackendManager.Login,
-			BackendManager.StudentService,
+			BackendManager.Inscription,
+			BackendManager.Obtain,
+			BackendManager.Update,
+			BackendManager.Withdraw,
 		},
 	})
 

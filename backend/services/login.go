@@ -1,7 +1,10 @@
 package services
 
 import (
+	"context"
 	"database/sql"
+	"fmt"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -20,6 +23,59 @@ func NewLoginService(db *sql.DB) *LoginService {
 	}
 }
 
+// --------------------------- Operaciones SQL -----------------------
+
+func (l *LoginService) initTable(ctx context.Context) error {
+
+	tx, err := l.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("[Error_Default_Data]: %w", err)
+	}
+
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	createTableSQL := `
+		CREATE TABLE IF NOT EXISTS users (
+			"ID"	INTEGER,
+			"user"	TEXT NOT NULL,
+			"password"	TEXT NOT NULL,
+			"rol"	TEXT NOT NULL,
+			PRIMARY KEY("ID" AUTOINCREMENT)
+		);
+		`
+
+	_, err = tx.ExecContext(ctx, createTableSQL)
+	if err != nil {
+		return fmt.Errorf("[Err_Creat_Table_Login]: %w", err)
+	}
+
+	defaults := []struct {
+		user     string
+		password string
+		rol      string
+	}{
+		{user: "director", password: "$2a$10$Sglgmv9oipzpR4vnlLDRUeAwBohw7LP/Fi5daF.PirWeIATOtmV4S", rol: "director"},
+		{user: "secretario", password: "1111", rol: "secretario"},
+		{user: "profesor", password: "2222", rol: "profesor"},
+	}
+
+	insertSQL := `INSERT OR IGNORE INTO users (user, password, rol) VALUES (?,?,?);`
+	for _, item := range defaults {
+		_, err := tx.ExecContext(ctx, insertSQL, item.user, item.password, item.rol)
+		if err != nil {
+			return fmt.Errorf("[Err_Insert_Default_Data]: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("[Error_Confirm_Default_Data]: %w", err)
+	}
+
+	return nil
+}
+
 // Verifica si la contraseña coincide con el hash
 func checkPasswordHash(password, hash string) bool {
 	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
@@ -29,6 +85,10 @@ func checkPasswordHash(password, hash string) bool {
 // -------- Funcion Principal --------
 
 func (l *LoginService) Login(nameInput string, passwordInput string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	l.initTable(ctx)
 	//listUser := l.db.GetAllUser()
 
 	// for i := range listUser {
