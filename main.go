@@ -26,6 +26,7 @@ func main() {
 
 	defer db.Close()
 
+	database.InitSchema(db)
 	BackendManager := backend.NewBackendManager(db)
 
 	err = wails.Run(&options.App{

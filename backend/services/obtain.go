@@ -1,6 +1,8 @@
 package services
 
-import "database/sql"
+import (
+	"database/sql"
+)
 
 type StudentGetService struct {
 	db *sql.DB
