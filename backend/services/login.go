@@ -1,6 +1,7 @@
 package services
 
 import (
+	"atenea/backend/dto"
 	"context"
 	"database/sql"
 	"fmt"
@@ -26,10 +27,11 @@ func NewLoginService(db *sql.DB) *LoginService {
 // --------------------------- Operaciones SQL -----------------------
 
 func (l *LoginService) initTable(ctx context.Context) error {
-
+	// sql.tx Agrupa todas las transacciones para ejecutarlas en un commit, asi si hay un error
+	// falla todo
 	tx, err := l.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("[Error_Default_Data]: %w", err)
+		return fmt.Errorf("[Error_Data_Default]: %w", err)
 	}
 
 	defer func() {
@@ -39,7 +41,7 @@ func (l *LoginService) initTable(ctx context.Context) error {
 	createTableSQL := `
 		CREATE TABLE IF NOT EXISTS users (
 			"ID"	INTEGER,
-			"user"	TEXT NOT NULL UNIQUE,
+			"name"	TEXT NOT NULL UNIQUE,
 			"password"	TEXT NOT NULL,
 			"rol"	TEXT NOT NULL,
 			PRIMARY KEY("ID" AUTOINCREMENT)
@@ -52,18 +54,18 @@ func (l *LoginService) initTable(ctx context.Context) error {
 	}
 
 	defaults := []struct {
-		user     string
+		name     string
 		password string
 		rol      string
 	}{
-		{user: "director", password: "$2a$10$Sglgmv9oipzpR4vnlLDRUeAwBohw7LP/Fi5daF.PirWeIATOtmV4S", rol: "director"},
-		{user: "secretario", password: "1111", rol: "secretario"},
-		{user: "profesor", password: "2222", rol: "profesor"},
+		{name: "director", password: "$2a$10$Sglgmv9oipzpR4vnlLDRUeAwBohw7LP/Fi5daF.PirWeIATOtmV4S", rol: "director"},
+		{name: "secretario", password: "$2a$12$C6ZcqXcTslQ4ts01br4HUO6FpEzGMBv/2e/xS3DqdteSN7KviNSHW", rol: "secretario"},
+		{name: "profesor", password: "$2a$12$bwR6M9kLB/.JdXJZCmPXG.xBSwvCsKY5Dyqkkpr9TldzXa7TxYCq2", rol: "profesor"},
 	}
 
-	insertSQL := `INSERT OR IGNORE INTO users (user, password, rol) VALUES (?,?,?);`
+	insertSQL := `INSERT OR IGNORE INTO users (name, password, rol) VALUES (?,?,?);`
 	for _, item := range defaults {
-		_, err := tx.ExecContext(ctx, insertSQL, item.user, item.password, item.rol)
+		_, err := tx.ExecContext(ctx, insertSQL, item.name, item.password, item.rol)
 		if err != nil {
 			return fmt.Errorf("[Err_Insert_Default_Data]: %w", err)
 		}
@@ -74,6 +76,37 @@ func (l *LoginService) initTable(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (l *LoginService) getAllUser(ctx context.Context) ([]dto.User, error) {
+	var results []dto.User
+
+	query := `SELECT ID, name, password, rol FROM users`
+	rows, err := l.db.QueryContext(ctx, query)
+
+	if err != nil {
+		return nil, fmt.Errorf("[Err_Acces_Data_1]: %w", err)
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var user dto.User
+
+		err := rows.Scan(&user.ID, &user.Name, &user.Password, &user.Rol)
+		if err != nil {
+			return nil, fmt.Errorf("[Err_Acces_Data_2]: %w", err)
+		}
+
+		results = append(results, user)
+	}
+
+	if rows.Err() != nil {
+		return nil, fmt.Errorf("[Err_Acces_Data_3]: %w", rows.Err())
+	}
+
+	return results, nil
+
 }
 
 // Verifica si la contraseña coincide con el hash
@@ -93,22 +126,21 @@ func (l *LoginService) Login(nameInput string, passwordInput string) bool {
 		return false
 	}
 
-	fmt.Println("[DEBUG initTable]: tabla verificada/creada OK")
-	//listUser := l.db.GetAllUser()
+	listUser, err := l.getAllUser(ctx)
+	if err != nil {
+		fmt.Println("[Error_Db]: %w", err)
+		return false
+	}
 
-	// for i := range listUser {
-	// 	fmt.Printf("Usuario [%d]: %+v\n", i, listUser[i])
-	// }
+	for _, u := range listUser {
+		if u.Name == nameInput {
 
-	// for _, u := range listUser {
-	// 	if u.Name == nameInput {
+			// Compara la contrasena ingresada por el Hash guardado (la contrasena encriptada)
+			match := checkPasswordHash(passwordInput, u.Password)
 
-	// 		// Compara la contrasena ingresada por el Hash guardado (la contrasena encriptada)
-	// 		match := checkPasswordHash(passwordInput, u.Password)
-
-	// 		return match
-	// 	}
-	// }
+			return match
+		}
+	}
 
 	return false
 }
