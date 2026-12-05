@@ -5,27 +5,29 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
 
 type LoginService struct {
-	db  *sql.DB
-	ctx context.Context
+	db *sql.DB
 }
 
 // NewLoginService crea una nueva instancia del servicio
-func NewLoginService(db *sql.DB, ctx context.Context) *LoginService {
+func NewLoginService(db *sql.DB) *LoginService {
 	return &LoginService{
-		db:  db,
-		ctx: ctx,
+		db: db,
 	}
 }
 
 // --------------------------- Operaciones SQL -----------------------
 
-func (l *LoginService) getAllUser(ctx context.Context) ([]dto.User, error) {
+func (l *LoginService) getAllUser() ([]dto.User, error) {
 	var results []dto.User
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 
 	query := `SELECT ID, name, password, rol FROM users`
 	rows, err := l.db.QueryContext(ctx, query)
@@ -64,16 +66,13 @@ func checkPasswordHash(password, hash string) bool {
 // -------- Funcion Principal --------
 
 func (l *LoginService) Login(nameInput string, passwordInput string) bool {
-
-	listUser, err := l.getAllUser(l.ctx)
+	listUser, err := l.getAllUser()
 	if err != nil {
-		fmt.Println("[Error_Db]: %w", err)
 		return false
 	}
 
 	for _, u := range listUser {
 		if u.Name == nameInput {
-
 			// Compara la contrasena ingresada por el Hash guardado (la contrasena encriptada)
 			match := checkPasswordHash(passwordInput, u.Password)
 

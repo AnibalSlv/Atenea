@@ -7,24 +7,26 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type StudentInscriptionService struct {
-	db  *sql.DB
-	ctx context.Context
+	db *sql.DB
 }
 
-func NewInscriptionService(db *sql.DB, ctx context.Context) *StudentInscriptionService {
+func NewInscriptionService(db *sql.DB) *StudentInscriptionService {
 	return &StudentInscriptionService{
-		db:  db,
-		ctx: ctx,
+		db: db,
 	}
 }
 
 // ------------------------------ Operaciones SQL ---------------------------------
 
-func (s *StudentInscriptionService) inscription(ctx context.Context) error {
+func (s *StudentInscriptionService) inscription() error {
 	var student dto.Student
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
 
 	queryStudent := `
 	INSERT INTO "students" (

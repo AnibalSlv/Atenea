@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 )
 
 func tableLogin(db *sql.DB, ctx context.Context) error {
@@ -252,7 +253,10 @@ func tableWithdraw(db *sql.DB, ctx context.Context) error {
 	return nil
 }
 
-func InitSchema(db *sql.DB, ctx context.Context) {
+func InitSchema(db *sql.DB) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
 	tableLogin(db, ctx)
 	tableParent(db, ctx)
 	tableStudent(db, ctx)

@@ -2,19 +2,16 @@ package services
 
 import (
 	"atenea/backend/database"
-	"context"
 	"database/sql"
 )
 
 type StudentWithdrawService struct {
-	db  *sql.DB
-	ctx context.Context
+	db *sql.DB
 }
 
-func NewWithdrawService(db *sql.DB, ctx context.Context) *StudentWithdrawService {
+func NewWithdrawService(db *sql.DB) *StudentWithdrawService {
 	return &StudentWithdrawService{
-		db:  db,
-		ctx: ctx,
+		db: db,
 	}
 }
 

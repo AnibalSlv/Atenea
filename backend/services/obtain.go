@@ -1,18 +1,15 @@
 package services
 
 import (
-	"context"
 	"database/sql"
 )
 
 type StudentGetService struct {
-	db  *sql.DB
-	ctx context.Context
+	db *sql.DB
 }
 
-func NewGetService(db *sql.DB, ctx context.Context) *StudentGetService {
+func NewGetService(db *sql.DB) *StudentGetService {
 	return &StudentGetService{
-		db:  db,
-		ctx: ctx,
+		db: db,
 	}
 }
