@@ -34,3 +34,7 @@ go.work.sum
 build/bin
 node_modules
 frontend/dist
+
+atenea_db.db
+atenea_db.db-shm
+atenea_db.db-wal
