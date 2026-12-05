@@ -2,17 +2,20 @@ package services
 
 import (
 	"atenea/backend/database"
+	"context"
 	"database/sql"
 	"fmt"
 )
 
 type StudentUpdateService struct {
-	db *sql.DB
+	db  *sql.DB
+	ctx context.Context
 }
 
-func NewUpdateService(db *sql.DB) *StudentUpdateService {
+func NewUpdateService(db *sql.DB, ctx context.Context) *StudentUpdateService {
 	return &StudentUpdateService{
-		db: db,
+		db:  db,
+		ctx: ctx,
 	}
 }
 

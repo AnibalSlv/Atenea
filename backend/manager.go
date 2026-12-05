@@ -2,6 +2,7 @@ package backend
 
 import (
 	"atenea/backend/services"
+	"context"
 	"database/sql"
 )
 
@@ -13,12 +14,12 @@ type BackendManager struct {
 	Obtain      *services.StudentGetService
 }
 
-func NewBackendManager(db *sql.DB) *BackendManager {
+func NewBackendManager(db *sql.DB, ctx context.Context) *BackendManager {
 	return &BackendManager{
-		Login:       services.NewLoginService(db),
-		Inscription: services.NewInscriptionService(db),
-		Withdraw:    services.NewWithdrawService(db),
-		Update:      services.NewUpdateService(db),
-		Obtain:      services.NewGetService(db),
+		Login:       services.NewLoginService(db, ctx),
+		Inscription: services.NewInscriptionService(db, ctx),
+		Withdraw:    services.NewWithdrawService(db, ctx),
+		Update:      services.NewUpdateService(db, ctx),
+		Obtain:      services.NewGetService(db, ctx),
 	}
 }

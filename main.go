@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"log"
+	"time"
 
 	"atenea/backend"
 	"atenea/backend/database"
@@ -26,7 +28,11 @@ func main() {
 
 	defer db.Close()
 
-	BackendManager := backend.NewBackendManager(db)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	database.InitSchema(db, ctx)
+	BackendManager := backend.NewBackendManager(db, ctx)
 
 	err = wails.Run(&options.App{
 		Title:  "Atenea",
