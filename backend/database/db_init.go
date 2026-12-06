@@ -128,6 +128,7 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 			"uniform"	INTEGER,
 			"proof_vaccine"	INTEGER,
 			"school_suplies"	INTEGER,
+			"state"		INTEGER,
 			PRIMARY KEY("ID_school"),
 			FOREIGN KEY("father_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("mother_fk") REFERENCES "parent"("CI"),
