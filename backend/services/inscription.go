@@ -1,10 +1,10 @@
 package services
 
 import (
-	"atenea/backend/database"
 	"atenea/backend/dto"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -22,11 +22,118 @@ func NewInscriptionService(db *sql.DB) *StudentInscriptionService {
 
 // ------------------------------ Operaciones SQL ---------------------------------
 
-func (s *StudentInscriptionService) inscription() error {
-	var student dto.Student
+func (s *StudentInscriptionService) addFather(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+	queryParent := `
+		Insert INTO "parent"(
+		"CI",
+		"Name",
+		"level_instruction",
+		"occupation",
+		"workplace",
+		"address_work",
+		"telf",
+		"email",
+		"street_leader",
+		"address_home",
+		"address_vote"
+		) VALUES (?, ?, ?, ?, ? ,? , ?, ?, ? , ?, ?);`
 
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
+	_, err := tx.ExecContext(ctx, queryParent,
+		student.FatherFK.ID,
+		student.FatherFK.Name,
+		student.FatherFK.LevelInstruction,
+		student.FatherFK.Occupation,
+		student.FatherFK.Workplace,
+		student.FatherFK.AddressWork,
+		student.FatherFK.Telf,
+		student.FatherFK.Email,
+		student.FatherFK.StreetLeader,
+		student.FatherFK.AddressHome,
+		student.FatherFK.AddressVote)
+
+	if err != nil {
+		return fmt.Errorf("[Error_Insert_Parent]: %w", err)
+	}
+
+	return nil
+}
+
+func (s *StudentInscriptionService) addMother(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+	queryParent := `
+		Insert INTO "parent"(
+		"CI",
+		"Name",
+		"level_instruction",
+		"occupation",
+		"workplace",
+		"address_work",
+		"telf",
+		"email",
+		"street_leader",
+		"address_home",
+		"address_vote"
+		) VALUES (?, ?, ?, ?, ? ,? , ?, ?, ? , ?, ?);`
+
+	_, err := tx.ExecContext(ctx, queryParent,
+		student.MotherFK.ID,
+		student.MotherFK.Name,
+		student.MotherFK.LevelInstruction,
+		student.MotherFK.Occupation,
+		student.MotherFK.Workplace,
+		student.MotherFK.AddressWork,
+		student.MotherFK.Telf,
+		student.MotherFK.Email,
+		student.MotherFK.StreetLeader,
+		student.MotherFK.AddressHome,
+		student.MotherFK.AddressVote)
+
+	if err != nil {
+		return fmt.Errorf("[Error_Insert_Mother]: %w", err)
+	}
+
+	return nil
+}
+
+func (s *StudentInscriptionService) addRepresentative(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+	queryParent := `
+		Insert INTO "parent"(
+		"CI",
+		"Name",
+		"level_instruction",
+		"occupation",
+		"workplace",
+		"address_work",
+		"telf",
+		"email",
+		"street_leader",
+		"address_home",
+		"address_vote"
+		) VALUES (?, ?, ?, ?, ? ,? , ?, ?, ? , ?, ?);`
+
+	_, err := tx.ExecContext(ctx, queryParent,
+		student.RepresentativeFK.ID,
+		student.RepresentativeFK.Name,
+		student.RepresentativeFK.LevelInstruction,
+		student.RepresentativeFK.Occupation,
+		student.RepresentativeFK.Workplace,
+		student.RepresentativeFK.AddressWork,
+		student.RepresentativeFK.Telf,
+		student.RepresentativeFK.Email,
+		student.RepresentativeFK.StreetLeader,
+		student.RepresentativeFK.AddressHome,
+		student.RepresentativeFK.AddressVote)
+
+	if err != nil {
+		return fmt.Errorf("[Error_Insert_Representative]: %w", err)
+	}
+
+	return nil
+}
+
+func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+	father_fk := validateID(student.FatherFK.ID)
+	mother_fk := validateID(student.MotherFK.ID)
+	representative_fk := validateID(student.RepresentativeFK.ID)
 
 	queryStudent := `
 	INSERT INTO "students" (
@@ -96,7 +203,7 @@ func (s *StudentInscriptionService) inscription() error {
 		?, ?, ?, ?, ?, ?, ?
 	);`
 
-	_, err := s.db.ExecContext(ctx, queryStudent,
+	_, err := tx.ExecContext(ctx, queryStudent,
 		student.IDSchool,
 		student.Name,
 		student.LastName,
@@ -119,9 +226,9 @@ func (s *StudentInscriptionService) inscription() error {
 		student.Doctor,
 		student.DoctorTelf,
 		student.SupportTeam,
-		student.MotherFK,
-		student.FatherFK,
-		student.RepresentativeFK,
+		mother_fk,
+		father_fk,
+		representative_fk,
 		student.CoupleSituation,
 		student.HomeSituation,
 		student.Rooms,
@@ -157,15 +264,39 @@ func (s *StudentInscriptionService) inscription() error {
 	)
 
 	if err != nil {
-		return fmt.Errorf("[Err_Inser_Data_Student]: %w", err)
+		return fmt.Errorf("[Err_Insert_Student]: %w", err)
 	}
 
 	return nil
 }
 
-// --------------------------------------------------------------------------------
+func (s *StudentInscriptionService) getIDParient(ctx context.Context, tx *sql.Tx, ci int64) (bool, error) {
+	query := `
+		SELECT CI FROM parent WHERE CI = ? LIMIT 1;`
 
-func (u *StudentInscriptionService) validateStudent(student database.Student) error {
+	var exist int64
+	err := tx.QueryRowContext(ctx, query, ci).Scan(&exist)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil // <- no esta en la tabla
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("[Err_Query_ID_Parient]: %w", err)
+	}
+
+	return true, nil
+}
+
+// -------------------------------- Auxiliar ---------------------------------------
+
+func validateID(id int64) sql.NullInt64 {
+	if id <= 1000000 {
+		return sql.NullInt64{Valid: false}
+	}
+	return sql.NullInt64{Int64: id, Valid: true}
+}
+
+func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
 	if strings.TrimSpace(student.Name) == "" {
 		return fmt.Errorf("falta el nombre del alumno")
 	}
@@ -189,9 +320,9 @@ func (u *StudentInscriptionService) validateStudent(student database.Student) er
 	}
 
 	// Validación de representante: Al menos uno debe tener nombre y cédula válida (> 0)
-	hasValidFather := strings.TrimSpace(student.Father.Name) != "" && student.Father.Id > 0
-	hasValidMother := strings.TrimSpace(student.Mother.Name) != "" && student.Mother.Id > 0
-	hasValidRep := strings.TrimSpace(student.Representative.Name) != "" && student.Representative.Id > 0
+	hasValidFather := strings.TrimSpace(student.FatherFK.Name) != "" && student.FatherFK.ID > 0
+	hasValidMother := strings.TrimSpace(student.MotherFK.Name) != "" && student.MotherFK.ID > 0
+	hasValidRep := strings.TrimSpace(student.RepresentativeFK.Name) != "" && student.RepresentativeFK.ID > 0
 
 	if !hasValidFather && !hasValidMother && !hasValidRep {
 		return fmt.Errorf("se requiere al menos un representante válido con nombre y cédula")
@@ -200,13 +331,73 @@ func (u *StudentInscriptionService) validateStudent(student database.Student) er
 	return nil
 }
 
-func (u *StudentInscriptionService) AddStudent(student database.Student) (bool, error) {
-	fmt.Println("---- Verificando datos del alumno ----")
+// ------------------------------- Principal --------------------------------------
 
+func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error) {
+	fmt.Println("---- Verificando datos del alumno ----")
 	if err := u.validateStudent(student); err != nil {
 		return false, err
 	}
 
-	//u.db.AddStudent(student)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	tx, err := u.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("[Err_Begin_Tx]: %w", err)
+	}
+	defer tx.Rollback()
+
+	if student.FatherFK.ID > 1000000 {
+		result, err := u.getIDParient(ctx, tx, student.FatherFK.ID)
+		if err != nil {
+			return false, fmt.Errorf("%w", err)
+		}
+
+		if !result {
+			err := u.addFather(ctx, tx, student)
+			if err != nil {
+				return false, fmt.Errorf("%w", err)
+			}
+		}
+	}
+
+	if student.MotherFK.ID > 1000000 {
+		result, err := u.getIDParient(ctx, tx, student.MotherFK.ID)
+		if err != nil {
+			return false, fmt.Errorf("%w", err)
+		}
+
+		if !result {
+			err := u.addMother(ctx, tx, student)
+			if err != nil {
+				return false, fmt.Errorf("%w", err)
+			}
+		}
+	}
+
+	if student.RepresentativeFK.ID > 1000000 {
+		result, err := u.getIDParient(ctx, tx, student.RepresentativeFK.ID)
+		if err != nil {
+			return false, fmt.Errorf("%w", err)
+		}
+
+		if !result {
+			err := u.addRepresentative(ctx, tx, student)
+			if err != nil {
+				return false, fmt.Errorf("%w", err)
+			}
+		}
+	}
+
+	err = u.inscription(ctx, tx, student)
+	if err != nil {
+		return false, fmt.Errorf("%w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("[Err_Commit_Tx]: %w", err)
+	}
+
 	return true, nil
 }

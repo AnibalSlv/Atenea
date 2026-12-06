@@ -1,16 +1,5 @@
 package dto
 
-type ParentData struct {
-	Name             string `json:"name"`
-	ID               int    `json:"Id"`
-	LevelInstruction string `json:"levelInstruction"`
-	Occupation       string `json:"occupation"`
-	Workplace        string `json:"workplace"`
-	AddressWork      string `json:"addressWork"`
-	Telf             string `json:"telf"`
-	Email            string `json:"email"`
-}
-
 type Student struct {
 	IDSchool       int    `json:"id"`
 	Date           string `json:"date"`
@@ -38,9 +27,9 @@ type Student struct {
 	DoctorTelf  string `json:"doctorTelf"`
 	SupportTeam string `json:"supportTeam"`
 
-	MotherFK         ParentData `json:"mother"`
-	FatherFK         ParentData `json:"father"`
-	RepresentativeFK ParentData `json:"representative"`
+	MotherFK         Parent `json:"mother"`
+	FatherFK         Parent `json:"father"`
+	RepresentativeFK Parent `json:"representative"`
 
 	StreetLeader    string `json:"streetLeader"`
 	AddressHome     string `json:"addressHome"`
