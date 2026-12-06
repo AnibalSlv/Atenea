@@ -1,8 +1,13 @@
 package services
 
 import (
-	"atenea/backend/database"
+	"atenea/backend/dto"
+	"bytes"
+	"context"
 	"database/sql"
+	"errors"
+	"fmt"
+	"time"
 )
 
 type StudentWithdrawService struct {
@@ -15,20 +20,68 @@ func NewWithdrawService(db *sql.DB) *StudentWithdrawService {
 	}
 }
 
-func (u *StudentWithdrawService) DeleteStudent(student database.Student, acceptanceLetter bool) (bool, error) {
-	// result := u.db.DeleteStudent(student)
-	// if !result {
-	// 	return false, fmt.Errorf("Estudiante no encontrado")
-	// }
+func isValidPDF(data []byte) bool {
+	return bytes.HasPrefix(data, []byte("%PDF-"))
+}
 
-	// Necesita a los estudiantes
-	// El representante
+// --------------------------------- Operaciones SQL ----------------------------
+func (s *StudentWithdrawService) Withdraw(ctx context.Context, w dto.Withdraw) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 
-	// ------- Va a enviar ---------
-	// Escuela Receptora
-	// Fecha actual
-	// Fecha para eliminar
-	// Carta de aceptacion (Fisica o pdf)
-	//
+	// Exige un PDF Valido
+	if !w.PhysicalLetter && !isValidPDF(w.AcceptanceLetter) {
+		return errors.New("[Error_Invalid_PDF]: el archivo no tiene cabecera PDF válida (%PDF-)")
+	}
+
+	query := `
+		INSERT INTO "withdraw" (
+			"student_fk",
+			"receiving_school",
+			"acceptance_letter",
+			"physical_letter",
+			"reason",
+			"efective_date",
+			"retention_date"
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?);`
+
+	_, err := s.db.ExecContext(
+		ctx,
+		query,
+		w.StudentFK.IDSchool,
+		w.ReveiningSchool,
+		w.AcceptanceLetter,
+		w.PhysicalLetter,
+		w.Reason,
+		w.EfectiveDate,
+		w.RetentionDate,
+	)
+	if err != nil {
+		return fmt.Errorf("[Error_Insert_Withdraw]: %w", err)
+	}
+
+	return nil
+}
+
+func (s *StudentWithdrawService) DeleteStudent(withdrawn dto.Withdraw, physicalLetter bool, pdfLetter []byte) (bool, error) {
+	ctx := context.Background()
+
+	if !physicalLetter && !isValidPDF(pdfLetter) {
+		return false, errors.New("[Error_Invalid_PDF]: el archivo no es un PDF válido")
+	}
+
+	withdrawn.PhysicalLetter = physicalLetter
+	if len(pdfLetter) > 0 {
+		withdrawn.AcceptanceLetter = pdfLetter
+	}
+
+	if err := s.Withdraw(ctx, withdrawn); err != nil {
+		return false, err
+	}
+
+	// CONTINUAR CON LA LOGICA DE NEGOCIO:
+	// - Actualizar estado del estudiante
+	// - Mostrar cuanto falta para que se borren los datos
+
 	return true, nil
 }

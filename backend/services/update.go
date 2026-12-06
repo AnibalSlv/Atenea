@@ -1,7 +1,7 @@
 package services
 
 import (
-	"atenea/backend/database"
+	"atenea/backend/dto"
 	"database/sql"
 	"fmt"
 )
@@ -16,7 +16,7 @@ func NewUpdateService(db *sql.DB) *StudentUpdateService {
 	}
 }
 
-func (u *StudentUpdateService) UpdateStudent(student database.Student) (bool, error) {
+func (u *StudentUpdateService) UpdateStudent(student dto.Student) (bool, error) {
 	fmt.Println("---- Verificando actualización del alumno ----")
 
 	// Validamos también al actualizar para mantener la integridad de los datos
