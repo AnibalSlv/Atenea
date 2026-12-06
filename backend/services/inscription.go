@@ -194,13 +194,14 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		"uniform",
 		"proof_vaccine",
 		"school_suplies"
+		"state"
 	) VALUES (
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-		?, ?, ?, ?, ?, ?, ?
+		?, ?, ?, ?, ?, ?, ?, ?
 	);`
 
 	_, err := tx.ExecContext(ctx, queryStudent,
@@ -261,6 +262,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		student.Uniform,
 		student.ProofVaccine,
 		student.SchoolSuplies,
+		student.State,
 	)
 
 	if err != nil {
@@ -335,6 +337,9 @@ func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
 
 func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error) {
 	fmt.Println("---- Verificando datos del alumno ----")
+
+	student.State = true // El estudiante esta activo
+
 	if err := u.validateStudent(student); err != nil {
 		return false, err
 	}

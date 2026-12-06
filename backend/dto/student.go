@@ -71,4 +71,6 @@ type Student struct {
 	Uniform                bool `json:"uniform"`
 	ProofVaccine           bool `json:"proofVaccine"`
 	SchoolSuplies          bool `json:"schoolSuplies"`
+
+	State bool `json:"state"` // Activo/Inactivo
 }
