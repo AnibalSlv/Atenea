@@ -267,10 +267,12 @@ func tableClashroom(db *sql.DB, ctx context.Context) error {
 	createTable := `
 		CREATE TABLE IF NOT EXISTS "clashroom" (
 			"ID"	INTEGER,
-			"grade"	TEXT,
-			"section"	TEXT,
-			"quotas"	INTEGER,
-			PRIMARY KEY("ID" AUTOINCREMENT)
+			"grade"	TEXT NOT NULL,
+			"section"	TEXT NOT NULL,
+			"quotas"	INTEGER NOT NULL ,
+			"quotas_max" INTEGER NOT NULL
+			PRIMARY KEY("ID" AUTOINCREMENT),
+			UNIQUE(grade, section)
 		)
 	`
 
@@ -280,57 +282,58 @@ func tableClashroom(db *sql.DB, ctx context.Context) error {
 	}
 
 	defaults := []struct {
-		grade   string
-		section string
-		quotas  int
+		grade     string
+		section   string
+		quotas    int
+		quotasMax int
 	}{
-		{grade: "I Sala", section: "A", quotas: 30},
-		{grade: "I Sala", section: "B", quotas: 30},
-		{grade: "I Sala", section: "C", quotas: 30},
-		{grade: "I Sala", section: "D", quotas: 30},
+		{grade: "I Sala", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "I Sala", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "I Sala", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "I Sala", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "II Sala", section: "A", quotas: 30},
-		{grade: "II Sala", section: "B", quotas: 30},
-		{grade: "II Sala", section: "C", quotas: 30},
-		{grade: "II Sala", section: "D", quotas: 30},
+		{grade: "II Sala", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "II Sala", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "II Sala", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "II Sala", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "III Sala", section: "A", quotas: 30},
-		{grade: "III Sala", section: "B", quotas: 30},
-		{grade: "III Sala", section: "C", quotas: 30},
-		{grade: "III Sala", section: "D", quotas: 30},
+		{grade: "III Sala", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "III Sala", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "III Sala", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "III Sala", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "1er grado", section: "A", quotas: 30},
-		{grade: "1er grado", section: "B", quotas: 30},
-		{grade: "1er grado", section: "C", quotas: 30},
-		{grade: "1er grado", section: "D", quotas: 30},
+		{grade: "1er grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "1er grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "1er grado", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "1er grado", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "2do grado", section: "A", quotas: 30},
-		{grade: "2do grado", section: "B", quotas: 30},
-		{grade: "2do grado", section: "C", quotas: 30},
-		{grade: "2do grado", section: "D", quotas: 30},
+		{grade: "2do grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "2do grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "2do grado", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "2do grado", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "3er grado", section: "A", quotas: 30},
-		{grade: "3er grado", section: "B", quotas: 30},
-		{grade: "3er grado", section: "C", quotas: 30},
-		{grade: "3er grado", section: "D", quotas: 30},
+		{grade: "3er grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "3er grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "3er grado", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "3er grado", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "4to grado", section: "A", quotas: 30},
-		{grade: "4to grado", section: "B", quotas: 30},
-		{grade: "4to grado", section: "C", quotas: 30},
-		{grade: "4to grado", section: "D", quotas: 30},
+		{grade: "4to grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "4to grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "4to grado", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "4to grado", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "5to grado", section: "A", quotas: 30},
-		{grade: "5to grado", section: "B", quotas: 30},
-		{grade: "5to grado", section: "C", quotas: 30},
-		// 6to grado
-		{grade: "5to grado", section: "D", quotas: 30},
+		{grade: "5to grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "5to grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "5to grado", section: "C", quotas: 30, quotasMax: 30},
+		// 6to gra,quotasMax: 30do
+		{grade: "5to grado", section: "D", quotas: 30, quotasMax: 30},
 
-		{grade: "6to grado", section: "A", quotas: 30},
-		{grade: "6to grado", section: "B", quotas: 30},
-		{grade: "6to grado", section: "C", quotas: 30},
-		{grade: "6to grado", section: "D", quotas: 30},
+		{grade: "6to grado", section: "A", quotas: 30, quotasMax: 30},
+		{grade: "6to grado", section: "B", quotas: 30, quotasMax: 30},
+		{grade: "6to grado", section: "C", quotas: 30, quotasMax: 30},
+		{grade: "6to grado", section: "D", quotas: 30, quotasMax: 30},
 	}
-	insertSQL := `INSERT OR IGNORE INTO clashroom (grade, section, quotas) VALUES (?,?,?);`
+	insertSQL := `INSERT OR IGNORE INTO clashroom (grade, section, quotas, quotas_max) VALUES (?,?,?,?);`
 	for _, item := range defaults {
 		_, err := tx.ExecContext(ctx, insertSQL, item.grade, item.section, item.quotas)
 		if err != nil {

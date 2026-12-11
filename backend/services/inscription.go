@@ -287,6 +287,26 @@ func (s *StudentInscriptionService) getIDParient(ctx context.Context, tx *sql.Tx
 	return true, nil
 }
 
+func (s *StudentInscriptionService) reduceQuota(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+	var quota int
+
+	selectClash := `SELECT quotas FROM clashroom WHERE ID ?`
+	err := tx.QueryRowContext(ctx, selectClash, student.Clashroom.ID).Scan(&quota)
+
+	if quota <= 0 {
+		return fmt.Errorf("[Err_quota_limit]")
+	}
+
+	updateClash := `UPDATE clashroom SET quotas = quotas - 1 WHERE ID = ? AND quotas > 0`
+
+	_, err = tx.ExecContext(ctx, updateClash, student.Clashroom.ID)
+	if err != nil {
+		return fmt.Errorf("[Err_Update_Clashroom]: %w", err)
+	}
+
+	return nil
+}
+
 // -------------------------------- Auxiliar ---------------------------------------
 
 func validateID(id int64) sql.NullInt64 {
@@ -351,6 +371,7 @@ func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error
 	}
 	defer tx.Rollback()
 
+	// Comprobacion de Cedulas y agregar representantes
 	if student.FatherFK.ID > 1000000 {
 		result, err := u.getIDParient(ctx, tx, student.FatherFK.ID)
 		if err != nil {
@@ -391,6 +412,11 @@ func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error
 				return false, fmt.Errorf("%w", err)
 			}
 		}
+	}
+
+	err = u.reduceQuota(ctx, tx, student)
+	if err != nil {
+		return false, fmt.Errorf("%w", err)
 	}
 
 	err = u.inscription(ctx, tx, student)

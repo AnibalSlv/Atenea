@@ -63,6 +63,20 @@ func (s *StudentWithdrawService) Withdraw(ctx context.Context, w dto.Withdraw) e
 	return nil
 }
 
+func (s *StudentInscriptionService) upQuota(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+
+	updateClash := `UPDATE clashroom SET quotas = quotas - 1 WHERE ID = ? AND quotas > 0`
+
+	_, err := tx.ExecContext(ctx, updateClash, student.Clashroom.ID)
+	if err != nil {
+		return fmt.Errorf("[Err_Update_Clashroom]: %w", err)
+	}
+
+	return nil
+}
+
+// -------------------------------- Funcion Principal ----------------------------------
+
 func (s *StudentWithdrawService) DeleteStudent(withdrawn dto.Withdraw, physicalLetter bool, pdfLetter []byte) (bool, error) {
 	ctx := context.Background()
 
