@@ -1,24 +1,23 @@
 package dto
 
 type Student struct {
-	IDSchool       int    `json:"id"`
-	Date           string `json:"date"`
-	IdSchool       int    `json:"idSchool"`
-	Name           string `json:"name"`
-	LastName       string `json:"lastName"`
-	BirthPlace     string `json:"birthplace"`
-	DateBirth      string `json:"dateBirth"`
-	Age            int    `json:"age"`
-	Nationality    string `json:"nationality"`
-	Address        string `json:"address"`
-	Grade          string `json:"grade"`
-	Section        string `json:"section"`
-	Note           string `json:"note"`
-	Right          bool   `json:"right"`
-	Left           bool   `json:"left"`
-	InstitutionOld string `json:"institutionOld"`
-	Assistance     int    `json:"assistance"`
-	Absence        int    `json:"absence"`
+	IDSchool       int       `json:"id"`
+	Date           string    `json:"date"`
+	IdSchool       int       `json:"idSchool"`
+	Name           string    `json:"name"`
+	LastName       string    `json:"lastName"`
+	BirthPlace     string    `json:"birthplace"`
+	DateBirth      string    `json:"dateBirth"`
+	Age            int       `json:"age"`
+	Nationality    string    `json:"nationality"`
+	Address        string    `json:"address"`
+	Clashroom      Clashroom `json:"clashroom"`
+	Note           string    `json:"note"`
+	Right          bool      `json:"right"`
+	Left           bool      `json:"left"`
+	InstitutionOld string    `json:"institutionOld"`
+	Assistance     int       `json:"assistance"`
+	Absence        int       `json:"absence"`
 
 	Fever       string `json:"fever"`
 	Allergy     string `json:"allergy"`

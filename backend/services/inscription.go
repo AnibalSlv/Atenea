@@ -145,8 +145,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		"age",
 		"nationality",
 		"address",
-		"grade",
-		"section",
+		"clashroom",
 		"note",
 		"right",
 		"left",
@@ -201,7 +200,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-		?, ?, ?, ?, ?, ?, ?, ?
+		?, ?, ?, ?, ?, ?, ?
 	);`
 
 	_, err := tx.ExecContext(ctx, queryStudent,
@@ -213,8 +212,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		student.Age,
 		student.Nationality,
 		student.Address,
-		student.Grade,
-		student.Section,
+		student.Clashroom,
 		student.Note,
 		student.Right,
 		student.Left,
@@ -308,10 +306,10 @@ func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
 	if student.Age < 3 || student.Age > 17 {
 		return fmt.Errorf("edad no válida")
 	}
-	if strings.TrimSpace(student.Grade) == "" {
+	if strings.TrimSpace(student.Clashroom.Grade) == "" {
 		return fmt.Errorf("grado no válido")
 	}
-	if strings.TrimSpace(student.Section) == "" {
+	if strings.TrimSpace(student.Clashroom.Section) == "" {
 		return fmt.Errorf("sección no válida")
 	}
 	if student.InhabitantNumber <= 0 {

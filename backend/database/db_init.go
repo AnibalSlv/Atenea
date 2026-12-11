@@ -79,8 +79,7 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 			"age"	INTEGER NOT NULL,
 			"nationality"	TEXT,
 			"address"	TEXT NOT NULL,
-			"grade"	TEXT NOT NULL,
-			"section"	TEXT NOT NULL,
+			"clashroom"	TEXT NOT NULL,
 			"note"	TEXT,
 			"right"	INTEGER,
 			"left"	INTEGER,
@@ -128,8 +127,9 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 			"uniform"	INTEGER,
 			"proof_vaccine"	INTEGER,
 			"school_suplies"	INTEGER,
-			"state"		INTEGER,
+			"state"	INTEGER,
 			PRIMARY KEY("ID_school"),
+			FOREIGN KEY("clashroom") REFERENCES "clashroom"("ID"),
 			FOREIGN KEY("father_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("mother_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("representative_fk") REFERENCES "parent"("CI")
@@ -254,6 +254,97 @@ func tableWithdraw(db *sql.DB, ctx context.Context) error {
 	return nil
 }
 
+func tableClashroom(db *sql.DB, ctx context.Context) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("[Err_Conect_Db_Ins]: %w", err)
+	}
+
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
+	createTable := `
+		CREATE TABLE IF NOT EXISTS "clashroom" (
+			"ID"	INTEGER,
+			"grade"	TEXT,
+			"section"	TEXT,
+			"quotas"	INTEGER,
+			PRIMARY KEY("ID" AUTOINCREMENT)
+		)
+	`
+
+	_, err = tx.ExecContext(ctx, createTable)
+	if err != nil {
+		return fmt.Errorf("[Err_Create_Table_Clashroom]: %w", err)
+	}
+
+	defaults := []struct {
+		grade   string
+		section string
+		quotas  int
+	}{
+		{grade: "I Sala", section: "A", quotas: 30},
+		{grade: "I Sala", section: "B", quotas: 30},
+		{grade: "I Sala", section: "C", quotas: 30},
+		{grade: "I Sala", section: "D", quotas: 30},
+
+		{grade: "II Sala", section: "A", quotas: 30},
+		{grade: "II Sala", section: "B", quotas: 30},
+		{grade: "II Sala", section: "C", quotas: 30},
+		{grade: "II Sala", section: "D", quotas: 30},
+
+		{grade: "III Sala", section: "A", quotas: 30},
+		{grade: "III Sala", section: "B", quotas: 30},
+		{grade: "III Sala", section: "C", quotas: 30},
+		{grade: "III Sala", section: "D", quotas: 30},
+
+		{grade: "1er grado", section: "A", quotas: 30},
+		{grade: "1er grado", section: "B", quotas: 30},
+		{grade: "1er grado", section: "C", quotas: 30},
+		{grade: "1er grado", section: "D", quotas: 30},
+
+		{grade: "2do grado", section: "A", quotas: 30},
+		{grade: "2do grado", section: "B", quotas: 30},
+		{grade: "2do grado", section: "C", quotas: 30},
+		{grade: "2do grado", section: "D", quotas: 30},
+
+		{grade: "3er grado", section: "A", quotas: 30},
+		{grade: "3er grado", section: "B", quotas: 30},
+		{grade: "3er grado", section: "C", quotas: 30},
+		{grade: "3er grado", section: "D", quotas: 30},
+
+		{grade: "4to grado", section: "A", quotas: 30},
+		{grade: "4to grado", section: "B", quotas: 30},
+		{grade: "4to grado", section: "C", quotas: 30},
+		{grade: "4to grado", section: "D", quotas: 30},
+
+		{grade: "5to grado", section: "A", quotas: 30},
+		{grade: "5to grado", section: "B", quotas: 30},
+		{grade: "5to grado", section: "C", quotas: 30},
+		// 6to grado
+		{grade: "5to grado", section: "D", quotas: 30},
+
+		{grade: "6to grado", section: "A", quotas: 30},
+		{grade: "6to grado", section: "B", quotas: 30},
+		{grade: "6to grado", section: "C", quotas: 30},
+		{grade: "6to grado", section: "D", quotas: 30},
+	}
+	insertSQL := `INSERT OR IGNORE INTO clashroom (grade, section, quotas) VALUES (?,?,?);`
+	for _, item := range defaults {
+		_, err := tx.ExecContext(ctx, insertSQL, item.grade, item.section, item.quotas)
+		if err != nil {
+			return fmt.Errorf("[Err_Insert_Default_Data]: %w", err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("[Error_Confirm_Table_Clashroom]: %w", err)
+	}
+
+	return nil
+}
+
 func InitSchema(db *sql.DB) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -263,4 +354,5 @@ func InitSchema(db *sql.DB) {
 	tableStudent(db, ctx)
 	tableAttendance(db, ctx)
 	tableWithdraw(db, ctx)
+	tableClashroom(db, ctx)
 }
