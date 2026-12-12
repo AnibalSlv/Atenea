@@ -2,6 +2,7 @@ package services
 
 import (
 	"atenea/backend/dto"
+	"atenea/backend/utils"
 	"context"
 	"database/sql"
 	"errors"
@@ -21,7 +22,6 @@ func NewInscriptionService(db *sql.DB) *StudentInscriptionService {
 }
 
 // ------------------------------ Operaciones SQL ---------------------------------
-
 func (s *StudentInscriptionService) addFather(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 	queryParent := `
 		Insert INTO "parent"(
@@ -58,7 +58,7 @@ func (s *StudentInscriptionService) addFather(ctx context.Context, tx *sql.Tx, s
 	return nil
 }
 
-func (s *StudentInscriptionService) addMother(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+func addMother(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 	queryParent := `
 		Insert INTO "parent"(
 		"CI",
@@ -94,7 +94,7 @@ func (s *StudentInscriptionService) addMother(ctx context.Context, tx *sql.Tx, s
 	return nil
 }
 
-func (s *StudentInscriptionService) addRepresentative(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+func addRepresentative(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 	queryParent := `
 		Insert INTO "parent"(
 		"CI",
@@ -130,7 +130,7 @@ func (s *StudentInscriptionService) addRepresentative(ctx context.Context, tx *s
 	return nil
 }
 
-func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 	father_fk := validateID(student.FatherFK.ID)
 	mother_fk := validateID(student.MotherFK.ID)
 	representative_fk := validateID(student.RepresentativeFK.ID)
@@ -145,8 +145,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		"age",
 		"nationality",
 		"address",
-		"grade",
-		"section",
+		"clashroom",
 		"note",
 		"right",
 		"left",
@@ -201,7 +200,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-		?, ?, ?, ?, ?, ?, ?, ?
+		?, ?, ?, ?, ?, ?, ?
 	);`
 
 	_, err := tx.ExecContext(ctx, queryStudent,
@@ -213,8 +212,7 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 		student.Age,
 		student.Nationality,
 		student.Address,
-		student.Grade,
-		student.Section,
+		student.Clashroom,
 		student.Note,
 		student.Right,
 		student.Left,
@@ -272,9 +270,8 @@ func (s *StudentInscriptionService) inscription(ctx context.Context, tx *sql.Tx,
 	return nil
 }
 
-func (s *StudentInscriptionService) getIDParient(ctx context.Context, tx *sql.Tx, ci int64) (bool, error) {
-	query := `
-		SELECT CI FROM parent WHERE CI = ? LIMIT 1;`
+func getIDParient(ctx context.Context, tx *sql.Tx, ci int64) (bool, error) {
+	query := `SELECT CI FROM parent WHERE CI = ? LIMIT 1;`
 
 	var exist int64
 	err := tx.QueryRowContext(ctx, query, ci).Scan(&exist)
@@ -308,10 +305,10 @@ func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
 	if student.Age < 3 || student.Age > 17 {
 		return fmt.Errorf("edad no válida")
 	}
-	if strings.TrimSpace(student.Grade) == "" {
+	if strings.TrimSpace(student.Clashroom.Grade) == "" {
 		return fmt.Errorf("grado no válido")
 	}
-	if strings.TrimSpace(student.Section) == "" {
+	if strings.TrimSpace(student.Clashroom.Section) == "" {
 		return fmt.Errorf("sección no válida")
 	}
 	if student.InhabitantNumber <= 0 {
@@ -353,8 +350,9 @@ func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error
 	}
 	defer tx.Rollback()
 
+	// Comprobacion de Cedulas y agregar representantes
 	if student.FatherFK.ID > 1000000 {
-		result, err := u.getIDParient(ctx, tx, student.FatherFK.ID)
+		result, err := getIDParient(ctx, tx, student.FatherFK.ID)
 		if err != nil {
 			return false, fmt.Errorf("%w", err)
 		}
@@ -368,13 +366,13 @@ func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error
 	}
 
 	if student.MotherFK.ID > 1000000 {
-		result, err := u.getIDParient(ctx, tx, student.MotherFK.ID)
+		result, err := getIDParient(ctx, tx, student.MotherFK.ID)
 		if err != nil {
 			return false, fmt.Errorf("%w", err)
 		}
 
 		if !result {
-			err := u.addMother(ctx, tx, student)
+			err := addMother(ctx, tx, student)
 			if err != nil {
 				return false, fmt.Errorf("%w", err)
 			}
@@ -382,20 +380,25 @@ func (u *StudentInscriptionService) AddStudent(student dto.Student) (bool, error
 	}
 
 	if student.RepresentativeFK.ID > 1000000 {
-		result, err := u.getIDParient(ctx, tx, student.RepresentativeFK.ID)
+		result, err := getIDParient(ctx, tx, student.RepresentativeFK.ID)
 		if err != nil {
 			return false, fmt.Errorf("%w", err)
 		}
 
 		if !result {
-			err := u.addRepresentative(ctx, tx, student)
+			err := addRepresentative(ctx, tx, student)
 			if err != nil {
 				return false, fmt.Errorf("%w", err)
 			}
 		}
 	}
 
-	err = u.inscription(ctx, tx, student)
+	err = utils.ReduceQuota(ctx, tx, student)
+	if err != nil {
+		return false, fmt.Errorf("%w", err)
+	}
+
+	err = inscription(ctx, tx, student)
 	if err != nil {
 		return false, fmt.Errorf("%w", err)
 	}
