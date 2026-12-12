@@ -2,6 +2,7 @@ package services
 
 import (
 	"atenea/backend/dto"
+	"atenea/backend/utils"
 	"bytes"
 	"context"
 	"database/sql"
@@ -25,13 +26,10 @@ func isValidPDF(data []byte) bool {
 }
 
 // --------------------------------- Operaciones SQL ----------------------------
-func (s *StudentWithdrawService) Withdraw(ctx context.Context, w dto.Withdraw) error {
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
+func withdraw(ctx context.Context, tx *sql.Tx, w dto.Withdraw, student dto.Student) error {
 	// Exige un PDF Valido
 	if !w.PhysicalLetter && !isValidPDF(w.AcceptanceLetter) {
-		return errors.New("[Error_Invalid_PDF]: el archivo no tiene cabecera PDF válida (%PDF-)")
+		return errors.New("[Error_Invalid_PDF]: el archivo no tiene cabecera PDF válida (%PDF-) o no se cuenta con un archivo fisico")
 	}
 
 	query := `
@@ -43,9 +41,9 @@ func (s *StudentWithdrawService) Withdraw(ctx context.Context, w dto.Withdraw) e
 			"reason",
 			"efective_date",
 			"retention_date"
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?);`
+		) VALUES (?, ?, ?, ?, ?, ?, ?);`
 
-	_, err := s.db.ExecContext(
+	_, err := tx.ExecContext(
 		ctx,
 		query,
 		w.StudentFK.IDSchool,
@@ -60,16 +58,45 @@ func (s *StudentWithdrawService) Withdraw(ctx context.Context, w dto.Withdraw) e
 		return fmt.Errorf("[Error_Insert_Withdraw]: %w", err)
 	}
 
+	err = changeStatus(ctx, tx, student, false)
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+
+	err = utils.UpQuota(ctx, tx, student)
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+
 	return nil
 }
 
-func (s *StudentInscriptionService) upQuota(ctx context.Context, tx *sql.Tx, student dto.Student) error {
+func changeStatus(ctx context.Context, tx *sql.Tx, student dto.Student, newState bool) error {
+	query := `UPDATE student SET status = ? WHERE ID = ?`
 
-	updateClash := `UPDATE clashroom SET quotas = quotas - 1 WHERE ID = ? AND quotas > 0`
-
-	_, err := tx.ExecContext(ctx, updateClash, student.Clashroom.ID)
+	_, err := tx.ExecContext(ctx, query, newState, student.IDSchool)
 	if err != nil {
-		return fmt.Errorf("[Err_Update_Clashroom]: %w", err)
+		return fmt.Errorf("[Err_Update_Student]: %w", err)
+	}
+	return nil
+}
+
+func recoveryStudent(ctx context.Context, tx *sql.Tx, withdraw dto.Withdraw, student dto.Student) error {
+	query := `DELETE FROM withdraw WHERE ID = ?`
+
+	_, err := tx.ExecContext(ctx, query, withdraw.ID)
+	if err != nil {
+		return fmt.Errorf("[Err_Delete_Withdraw]: %w", err)
+	}
+
+	err = changeStatus(ctx, tx, student, true)
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+
+	err = utils.ReduceQuota(ctx, tx, student)
+	if err != nil {
+		return fmt.Errorf("%w", err)
 	}
 
 	return nil
@@ -77,25 +104,54 @@ func (s *StudentInscriptionService) upQuota(ctx context.Context, tx *sql.Tx, stu
 
 // -------------------------------- Funcion Principal ----------------------------------
 
-func (s *StudentWithdrawService) DeleteStudent(withdrawn dto.Withdraw, physicalLetter bool, pdfLetter []byte) (bool, error) {
-	ctx := context.Background()
+func (s *StudentWithdrawService) DeleteStudent(student dto.Student, w dto.Withdraw, physicalLetter bool, pdfLetter []byte) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("[Err_Begin_Tx]: %w", err)
+	}
+	defer tx.Rollback()
 
 	if !physicalLetter && !isValidPDF(pdfLetter) {
 		return false, errors.New("[Error_Invalid_PDF]: el archivo no es un PDF válido")
 	}
 
-	withdrawn.PhysicalLetter = physicalLetter
+	w.PhysicalLetter = physicalLetter
 	if len(pdfLetter) > 0 {
-		withdrawn.AcceptanceLetter = pdfLetter
+		w.AcceptanceLetter = pdfLetter
 	}
 
-	if err := s.Withdraw(ctx, withdrawn); err != nil {
-		return false, err
+	if err := withdraw(ctx, tx, w, student); err != nil {
+		return false, fmt.Errorf("%w", err)
 	}
 
-	// CONTINUAR CON LA LOGICA DE NEGOCIO:
-	// - Actualizar estado del estudiante
-	// - Mostrar cuanto falta para que se borren los datos
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("[Err_Commit_Tx]: %w", err)
+	}
+
+	return true, nil
+}
+
+func (s *StudentWithdrawService) RecoveryStudent(student dto.Student, w dto.Withdraw) (bool, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("[Err_Begin_Tx]: %w", err)
+	}
+	defer tx.Rollback()
+
+	err = recoveryStudent(ctx, tx, w, student)
+	if err != nil {
+		return false, fmt.Errorf("%w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("[Err_Commit_Tx]: %w", err)
+	}
 
 	return true, nil
 }
