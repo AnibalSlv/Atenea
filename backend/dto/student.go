@@ -3,7 +3,6 @@ package dto
 type Student struct {
 	IDSchool       int       `json:"id"`
 	Date           string    `json:"date"`
-	IdSchool       int       `json:"idSchool"`
 	Name           string    `json:"name"`
 	LastName       string    `json:"lastName"`
 	BirthPlace     string    `json:"birthplace"`
