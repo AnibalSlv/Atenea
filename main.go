@@ -46,9 +46,10 @@ func main() {
 			app,
 			BackendManager.Login,
 			BackendManager.Inscription,
-			BackendManager.Obtain,
 			BackendManager.Update,
 			BackendManager.Withdraw,
+			BackendManager.Obtain,
+			BackendManager.ObtainGrade,
 		},
 	})
 

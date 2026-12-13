@@ -10,7 +10,8 @@ type BackendManager struct {
 	Inscription *services.StudentInscriptionService
 	Withdraw    *services.StudentWithdrawService
 	Update      *services.StudentUpdateService
-	Obtain      *services.StudentGetService
+	Obtain      *services.StudentListService
+	ObtainGrade *services.GradeService
 }
 
 func NewBackendManager(db *sql.DB) *BackendManager {
@@ -19,6 +20,7 @@ func NewBackendManager(db *sql.DB) *BackendManager {
 		Inscription: services.NewInscriptionService(db),
 		Withdraw:    services.NewWithdrawService(db),
 		Update:      services.NewUpdateService(db),
-		Obtain:      services.NewGetService(db),
+		Obtain:      services.NewStudentListService(db),
+		ObtainGrade: services.NewGradeService(db),
 	}
 }

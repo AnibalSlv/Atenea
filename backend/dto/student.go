@@ -10,7 +10,7 @@ type Student struct {
 	Age            int       `json:"age"`
 	Nationality    string    `json:"nationality"`
 	Address        string    `json:"address"`
-	Clashroom      Clashroom `json:"clashroom"`
+	Clashroom      Classroom `json:"clashroom"`
 	Note           string    `json:"note"`
 	Right          bool      `json:"right"`
 	Left           bool      `json:"left"`
