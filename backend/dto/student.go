@@ -3,7 +3,6 @@ package dto
 type Student struct {
 	IDSchool       int       `json:"id"`
 	Date           string    `json:"date"`
-	IdSchool       int       `json:"idSchool"`
 	Name           string    `json:"name"`
 	LastName       string    `json:"lastName"`
 	BirthPlace     string    `json:"birthplace"`
@@ -11,7 +10,7 @@ type Student struct {
 	Age            int       `json:"age"`
 	Nationality    string    `json:"nationality"`
 	Address        string    `json:"address"`
-	Clashroom      Clashroom `json:"clashroom"`
+	Clashroom      Classroom `json:"clashroom"`
 	Note           string    `json:"note"`
 	Right          bool      `json:"right"`
 	Left           bool      `json:"left"`

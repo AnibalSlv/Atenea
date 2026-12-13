@@ -296,6 +296,9 @@ func validateID(id int64) sql.NullInt64 {
 }
 
 func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
+	if student.IDSchool < 1000000 {
+		return fmt.Errorf("falta el identificador del estudiante")
+	}
 	if strings.TrimSpace(student.Name) == "" {
 		return fmt.Errorf("falta el nombre del alumno")
 	}
