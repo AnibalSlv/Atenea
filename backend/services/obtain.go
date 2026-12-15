@@ -24,7 +24,6 @@ func getAllStudents(ctx context.Context, db *sql.DB) ([]dto.Student, error) {
 	query := `
 		SELECT
 			"ID_school",
-			"date",
 			"name",
 			"last_name",
 			"birth_place",
@@ -32,6 +31,7 @@ func getAllStudents(ctx context.Context, db *sql.DB) ([]dto.Student, error) {
 			"age",
 			"nationality",
 			"address",
+			"clashroom",
 			"note",
 			"right",
 			"left",
@@ -44,9 +44,9 @@ func getAllStudents(ctx context.Context, db *sql.DB) ([]dto.Student, error) {
 			"doctor",
 			"doctor_telf",
 			"support_team",
-			"street_leader",
-			"address_home",
-			"address_vote",
+			"mother_fk",
+			"father_fk",
+			"representative_fk",
 			"couple_situation",
 			"home_situation",
 			"rooms",
@@ -91,69 +91,151 @@ func getAllStudents(ctx context.Context, db *sql.DB) ([]dto.Student, error) {
 
 	students := make([]dto.Student, 0)
 	for rows.Next() {
-		var st dto.Student
+		var (
+			idSchool, name, lastName, address, coupleSituation string
+			age, classroom                                     int
+
+			birthPlace, dateBirth, nationality, note, institutionOld   sql.NullString
+			fever, allergy, diagnosis, doctor, doctorTelf, supportTeam sql.NullString
+			homeSituation, wallsMaterial, roofMaterial, waterDrink     sql.NullString
+
+			right, left, assistance, absence                                     sql.NullInt64
+			motherFK, fatherFK, representativeFK                                 sql.NullInt64
+			rooms, inhabitantNumber, inhabitantFamily, brothersNumber            sql.NullInt64
+			water, light, drain, telf, wifi, cleaning, gas                       sql.NullInt64
+			bathrooms, toilet, shower, sink, communityAct, schoolAct             sql.NullInt64
+			photoBreastID, photoDadID, photoChildren, photoMom                   sql.NullInt64
+			birthCertificate, proofHealthyChild, informSpecialCondition, uniform sql.NullInt64
+			proofVaccine, schoolSuplies, state                                   sql.NullInt64
+		)
+
 		err := rows.Scan(
-			&st.IDSchool,
-			&st.Date,
-			&st.Name,
-			&st.LastName,
-			&st.BirthPlace,
-			&st.DateBirth,
-			&st.Age,
-			&st.Nationality,
-			&st.Address,
-			&st.Note,
-			&st.Right,
-			&st.Left,
-			&st.InstitutionOld,
-			&st.Assistance,
-			&st.Absence,
-			&st.Fever,
-			&st.Allergy,
-			&st.Diagnosis,
-			&st.Doctor,
-			&st.DoctorTelf,
-			&st.SupportTeam,
-			&st.StreetLeader,
-			&st.AddressHome,
-			&st.AddressVote,
-			&st.CoupleSituation,
-			&st.HomeSituation,
-			&st.Rooms,
-			&st.WallsMaterial,
-			&st.RoofMaterial,
-			&st.InhabitantNumber,
-			&st.InhabitantFamily,
-			&st.BrothersNumber,
-			&st.Water,
-			&st.Light,
-			&st.Drain,
-			&st.Telf,
-			&st.Wifi,
-			&st.Cleaning,
-			&st.WaterDrink,
-			&st.Gas,
-			&st.Bathrooms,
-			&st.Toilet,
-			&st.Shower,
-			&st.Sink,
-			&st.CommunityAct,
-			&st.SchoolAct,
-			&st.PhotoBreastID,
-			&st.PhotoDadID,
-			&st.PhotoChildren,
-			&st.PhotoMom,
-			&st.BirthCertificate,
-			&st.ProofHealthyChild,
-			&st.InformSpecialCondition,
-			&st.Uniform,
-			&st.ProofVaccine,
-			&st.SchoolSuplies,
-			&st.State,
+			&idSchool,
+			&name,
+			&lastName,
+			&birthPlace,
+			&dateBirth,
+			&age,
+			&nationality,
+			&address,
+			&classroom,
+			&note,
+			&right,
+			&left,
+			&institutionOld,
+			&assistance,
+			&absence,
+			&fever,
+			&allergy,
+			&diagnosis,
+			&doctor,
+			&doctorTelf,
+			&supportTeam,
+			&motherFK,
+			&fatherFK,
+			&representativeFK,
+			&coupleSituation,
+			&homeSituation,
+			&rooms,
+			&wallsMaterial,
+			&roofMaterial,
+			&inhabitantNumber,
+			&inhabitantFamily,
+			&brothersNumber,
+			&water,
+			&light,
+			&drain,
+			&telf,
+			&wifi,
+			&cleaning,
+			&waterDrink,
+			&gas,
+			&bathrooms,
+			&toilet,
+			&shower,
+			&sink,
+			&communityAct,
+			&schoolAct,
+			&photoBreastID,
+			&photoDadID,
+			&photoChildren,
+			&photoMom,
+			&birthCertificate,
+			&proofHealthyChild,
+			&informSpecialCondition,
+			&uniform,
+			&proofVaccine,
+			&schoolSuplies,
+			&state,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("[Err_Scan_Student]: %w", err)
 		}
+
+		// Si ID_school en SQL es numérico, conviértelo aquí o cambia dto.Student.IDSchool a string.
+		var idSchoolInt int
+		fmt.Sscanf(idSchool, "%d", &idSchoolInt)
+
+		st := dto.Student{
+			IDSchool:               idSchoolInt,
+			Name:                   name,
+			LastName:               lastName,
+			BirthPlace:             birthPlace.String,
+			DateBirth:              dateBirth.String,
+			Age:                    age,
+			Nationality:            nationality.String,
+			Address:                address,
+			Note:                   note.String,
+			Right:                  right.Int64 != 0,
+			Left:                   left.Int64 != 0,
+			InstitutionOld:         institutionOld.String,
+			Assistance:             int(assistance.Int64),
+			Absence:                int(absence.Int64),
+			Fever:                  fever.String,
+			Allergy:                allergy.String,
+			Diagnosis:              diagnosis.String,
+			Doctor:                 doctor.String,
+			DoctorTelf:             doctorTelf.String,
+			SupportTeam:            supportTeam.String,
+			CoupleSituation:        coupleSituation,
+			HomeSituation:          homeSituation.String,
+			Rooms:                  int(rooms.Int64),
+			WallsMaterial:          wallsMaterial.String,
+			RoofMaterial:           roofMaterial.String,
+			InhabitantNumber:       int(inhabitantNumber.Int64),
+			InhabitantFamily:       int(inhabitantFamily.Int64),
+			BrothersNumber:         int(brothersNumber.Int64),
+			Water:                  water.Int64 != 0,
+			Light:                  light.Int64 != 0,
+			Drain:                  drain.Int64 != 0,
+			Telf:                   telf.Int64 != 0,
+			Wifi:                   wifi.Int64 != 0,
+			Cleaning:               cleaning.Int64 != 0,
+			WaterDrink:             waterDrink.String,
+			Gas:                    gas.Int64 != 0,
+			Bathrooms:              bathrooms.Int64 != 0,
+			Toilet:                 toilet.Int64 != 0,
+			Shower:                 shower.Int64 != 0,
+			Sink:                   sink.Int64 != 0,
+			CommunityAct:           communityAct.Int64 != 0,
+			SchoolAct:              schoolAct.Int64 != 0,
+			PhotoBreastID:          photoBreastID.Int64 != 0,
+			PhotoDadID:             photoDadID.Int64 != 0,
+			PhotoChildren:          photoChildren.Int64 != 0,
+			PhotoMom:               photoMom.Int64 != 0,
+			BirthCertificate:       birthCertificate.Int64 != 0,
+			ProofHealthyChild:      proofHealthyChild.Int64 != 0,
+			InformSpecialCondition: informSpecialCondition.Int64 != 0,
+			Uniform:                uniform.Int64 != 0,
+			ProofVaccine:           proofVaccine.Int64 != 0,
+			SchoolSuplies:          schoolSuplies.Int64 != 0,
+			State:                  state.Int64 != 0,
+		}
+
+		st.ClassroomFK.ID = classroom
+		st.MotherFK.ID = motherFK.Int64
+		st.FatherFK.ID = fatherFK.Int64
+		st.RepresentativeFK.ID = representativeFK.Int64
 
 		students = append(students, st)
 	}
