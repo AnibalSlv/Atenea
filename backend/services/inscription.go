@@ -145,7 +145,7 @@ func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 		"age",
 		"nationality",
 		"address",
-		"clashroom",
+		"classroom",
 		"note",
 		"right",
 		"left",
@@ -192,7 +192,7 @@ func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 		"inform_special_condition",
 		"uniform",
 		"proof_vaccine",
-		"school_suplies"
+		"school_suplies",
 		"state"
 	) VALUES (
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
@@ -212,7 +212,7 @@ func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 		student.Age,
 		student.Nationality,
 		student.Address,
-		student.Clashroom,
+		student.ClassroomFK.ID,
 		student.Note,
 		student.Right,
 		student.Left,
@@ -308,10 +308,10 @@ func (u *StudentInscriptionService) validateStudent(student dto.Student) error {
 	if student.Age < 3 || student.Age > 17 {
 		return fmt.Errorf("edad no válida")
 	}
-	if strings.TrimSpace(student.Clashroom.Grade) == "" {
+	if strings.TrimSpace(student.ClassroomFK.Grade) == "" {
 		return fmt.Errorf("grado no válido")
 	}
-	if strings.TrimSpace(student.Clashroom.Section) == "" {
+	if strings.TrimSpace(student.ClassroomFK.Section) == "" {
 		return fmt.Errorf("sección no válida")
 	}
 	if student.InhabitantNumber <= 0 {

@@ -1,7 +1,7 @@
 import { GetAllStudents } from '../../wailsjs/go/services/StudentListService';
 import { AddStudent } from '../../wailsjs/go/services/StudentInscriptionService';
 import { UpdateStudent } from '../../wailsjs/go/services/StudentUpdateService';
-import { GetAllGrades, GetClashroomsByGrade } from '../../wailsjs/go/services/GradeService';
+import { GetAllGrades, GetclassroomsByGrade } from '../../wailsjs/go/services/GradeService';
 import { dto } from '../../wailsjs/go/models';
 import { TURNOS } from '../constants/estructuraEscolar';
 
@@ -47,7 +47,7 @@ async function resolverAulaBackend(gradoFront, seccion = 'A') {
     const seccionNorm = (seccion || 'A').trim().toUpperCase();
 
     try {
-        const aulasGrado = await GetClashroomsByGrade(gradeBack);
+        const aulasGrado = await GetclassroomsByGrade(gradeBack);
         if (Array.isArray(aulasGrado) && aulasGrado.length > 0) {
             const exacta = aulasGrado.find(
                 (a) => String(a.Section || '').toUpperCase() === seccionNorm
@@ -56,7 +56,7 @@ async function resolverAulaBackend(gradoFront, seccion = 'A') {
             return new dto.Classroom(aulasGrado[0]);
         }
     } catch (err) {
-        console.warn('No se pudo consultar GetClashroomsByGrade, intentando GetAllGrades:', err);
+        console.warn('No se pudo consultar GetclassroomsByGrade, intentando GetAllGrades:', err);
     }
 
     try {
@@ -146,6 +146,7 @@ export function mapFrontendToDto(form, classroomDto = null) {
         date: form.fechaIngreso || new Date().toISOString().split('T')[0],
         name: form.nombres || '',
         lastName: form.apellidos || '',
+        gender: form.genero || '',
         birthplace: form.lugarNacimiento || '',
         dateBirth: form.fechaNacimiento || '',
         age: aEntero(form.edad, 0),
@@ -232,7 +233,7 @@ export function mapDtoToFrontend(s) {
         seccionLiteral: seccion,
         literal: s.note || seccion,
         turno: s.turno || TURNOS.MANANA,
-        genero: s.genero || '',
+        genero: s.gender || s.genero || '',
         lateralidad,
         institucionOrigen: s.institutionOld || '',
         medicamentoFiebre: s.fever || '',

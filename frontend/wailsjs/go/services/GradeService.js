@@ -6,6 +6,6 @@ export function GetAllGrades() {
   return window['go']['services']['GradeService']['GetAllGrades']();
 }
 
-export function GetClashroomsByGrade(arg1) {
-  return window['go']['services']['GradeService']['GetClashroomsByGrade'](arg1);
+export function GetclassroomsByGrade(arg1) {
+  return window['go']['services']['GradeService']['GetclassroomsByGrade'](arg1);
 }

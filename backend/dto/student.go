@@ -5,12 +5,13 @@ type Student struct {
 	Date           string    `json:"date"`
 	Name           string    `json:"name"`
 	LastName       string    `json:"lastName"`
+	Gender         string    `json:"gender"`
 	BirthPlace     string    `json:"birthplace"`
 	DateBirth      string    `json:"dateBirth"`
 	Age            int       `json:"age"`
 	Nationality    string    `json:"nationality"`
 	Address        string    `json:"address"`
-	Clashroom      Classroom `json:"clashroom"`
+	ClassroomFK    Classroom `json:"clashroom"`
 	Note           string    `json:"note"`
 	Right          bool      `json:"right"`
 	Left           bool      `json:"left"`
