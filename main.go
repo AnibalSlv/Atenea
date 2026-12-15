@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"log"
 
 	"atenea/backend"
 	"atenea/backend/database"
@@ -18,15 +19,20 @@ func main() {
 	app := NewApp()
 
 	// Instancia el BackendManager para separar y facilitar la comunicacion entre el back y el front
-	databaseTemp := database.NewMemoryDB()
-	BackendManager := backend.NewBackendManager(databaseTemp)
+	db, err := database.NewSqliteDB()
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	err := wails.Run(&options.App{
-		Title:     "Atenea",
-		Width:     1024,
-		Height:    768,
-		MinWidth:  1024,
-		MinHeight: 768,
+	defer db.Close()
+
+	database.InitSchema(db)
+	BackendManager := backend.NewBackendManager(db)
+
+	err = wails.Run(&options.App{
+		Title:  "Atenea",
+		Width:  1024,
+		Height: 768,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
@@ -39,8 +45,11 @@ func main() {
 		Bind: []interface{}{
 			app,
 			BackendManager.Login,
-			BackendManager.Register,
-			BackendManager.DataUser,
+			BackendManager.Inscription,
+			BackendManager.Update,
+			BackendManager.Withdraw,
+			BackendManager.Obtain,
+			BackendManager.ObtainGrade,
 		},
 	})
 
