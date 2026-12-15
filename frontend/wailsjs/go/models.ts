@@ -1,13 +1,13 @@
 export namespace dto {
 	
-	export class Clashroom {
+	export class Classroom {
 	    ID: number;
 	    Grade: string;
 	    Section: string;
 	    Quotas: number;
 	
 	    static createFrom(source: any = {}) {
-	        return new Clashroom(source);
+	        return new Classroom(source);
 	    }
 	
 	    constructor(source: any = {}) {
@@ -53,7 +53,6 @@ export namespace dto {
 	export class Student {
 	    id: number;
 	    date: string;
-	    idSchool: number;
 	    name: string;
 	    lastName: string;
 	    birthplace: string;
@@ -61,7 +60,7 @@ export namespace dto {
 	    age: number;
 	    nationality: string;
 	    address: string;
-	    clashroom: Clashroom;
+	    clashroom: Classroom;
 	    note: string;
 	    right: boolean;
 	    left: boolean;
@@ -122,7 +121,6 @@ export namespace dto {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
 	        this.date = source["date"];
-	        this.idSchool = source["idSchool"];
 	        this.name = source["name"];
 	        this.lastName = source["lastName"];
 	        this.birthplace = source["birthplace"];
@@ -130,7 +128,7 @@ export namespace dto {
 	        this.age = source["age"];
 	        this.nationality = source["nationality"];
 	        this.address = source["address"];
-	        this.clashroom = this.convertValues(source["clashroom"], Clashroom);
+	        this.clashroom = this.convertValues(source["clashroom"], Classroom);
 	        this.note = source["note"];
 	        this.right = source["right"];
 	        this.left = source["left"];

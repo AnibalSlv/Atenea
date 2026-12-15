@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { TODOS_LOS_GRADOS, TURNOS } from '../../constants/estructuraEscolar';
 import { IconoEditar, IconoGuardar, IconoVolver, IconoBuscar } from '../../components/Iconos';
-import { getAlumnos, actualizarAlumnoCompleto } from '../../data/mockAlumnos';
+import { obtenerAlumnosBackend, actualizarAlumnoBackend } from '../../services/alumnosService';
 import './Alumnos.css';
 
 // ─── Constantes y Reglas de Validación ───────────────────────────────────────
@@ -387,9 +387,29 @@ function Alumnos() {
 
     // Estado de Alumnos
     const [alumnos, setAlumnos] = useState([]);
+    const [cargandoAlumnos, setCargandoAlumnos] = useState(true);
+    const [errorBackend, setErrorBackend] = useState('');
 
     useEffect(() => {
-        setAlumnos(getAlumnos());
+        let activo = true;
+        const cargar = async () => {
+            setCargandoAlumnos(true);
+            setErrorBackend('');
+            try {
+                const lista = await obtenerAlumnosBackend();
+                if (activo) setAlumnos(lista);
+            } catch (err) {
+                console.error('Error al cargar alumnos desde el backend:', err);
+                if (activo) {
+                    setAlumnos([]);
+                    setErrorBackend(typeof err === 'string' ? err : err?.message || 'No se pudieron cargar los alumnos desde el servidor.');
+                }
+            } finally {
+                if (activo) setCargandoAlumnos(false);
+            }
+        };
+        cargar();
+        return () => { activo = false; };
     }, []);
 
     // Estado de Alumno Seleccionado para el Expediente
@@ -472,7 +492,8 @@ function Alumnos() {
         }
     };
 
-    const handleGuardar = () => {
+    const handleGuardar = async () => {
+        if (guardando) return;
         const edadExacta = calcularEdad(datos?.fechaNacimiento);
         const datosActualizados = { ...datos, edad: edadExacta };
 
@@ -492,17 +513,26 @@ function Alumnos() {
         }
 
         setGuardando(true);
-        setTimeout(() => {
-            actualizarAlumnoCompleto(datosActualizados);
+        setErrorBackend('');
+        try {
+            const exito = await actualizarAlumnoBackend(datosActualizados);
+            if (!exito) {
+                setErrorBackend('El servidor no pudo actualizar los datos del alumno.');
+                return;
+            }
             setAlumnos((prev) => prev.map((a) => (a.id === datosActualizados.id ? datosActualizados : a)));
             setAlumnoOriginal({ ...datosActualizados });
             setDatos(datosActualizados);
-            setGuardando(false);
             setModoEdicion(false);
             setErrores({});
             setMensajeExito('Alumno actualizado con éxito');
             setTimeout(() => setMensajeExito(''), 4000);
-        }, 400);
+        } catch (err) {
+            console.error('Error al actualizar alumno:', err);
+            setErrorBackend(typeof err === 'string' ? err : err?.message || 'Error al actualizar los datos en el backend.');
+        } finally {
+            setGuardando(false);
+        }
     };
 
     // Helper para determinar si una sección coincide con la búsqueda en la planilla
@@ -651,7 +681,23 @@ function Alumnos() {
                     </div>
 
                     {/* Grilla de Resultados */}
-                    {alumnosFiltrados.length > 0 ? (
+                    {errorBackend && (
+                        <div
+                            className="alumnos-alerta-exito"
+                            style={{
+                                backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
+                                borderColor: 'var(--color-rojo, #e63946)',
+                                color: 'var(--color-rojo, #e63946)',
+                            }}
+                        >
+                            <span>⚠ {errorBackend}</span>
+                        </div>
+                    )}
+                    {cargandoAlumnos ? (
+                        <div className="alumnos-vacio">
+                            <p>Cargando expediente escolar desde el servidor...</p>
+                        </div>
+                    ) : alumnosFiltrados.length > 0 ? (
                         <div className="alumnos-grid-cards">
                             {alumnosFiltrados.map((alumno) => {
                                 const esHembra = (alumno.genero || '').toLowerCase().includes('hembra') ||
@@ -706,6 +752,18 @@ function Alumnos() {
                     {mensajeExito && (
                         <div className="alumnos-alerta-exito">
                             <span>{mensajeExito}</span>
+                        </div>
+                    )}
+                    {errorBackend && (
+                        <div
+                            className="alumnos-alerta-exito"
+                            style={{
+                                backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
+                                borderColor: 'var(--color-rojo, #e63946)',
+                                color: 'var(--color-rojo, #e63946)',
+                            }}
+                        >
+                            <span>⚠ {errorBackend}</span>
                         </div>
                     )}
 

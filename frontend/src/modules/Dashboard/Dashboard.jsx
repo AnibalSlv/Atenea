@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { TODOS_LOS_GRADOS, TURNOS, GENEROS } from '../../constants/estructuraEscolar';
-import { getAlumnos } from '../../data/mockAlumnos';
+import { obtenerAlumnosBackend } from '../../services/alumnosService';
 import {
     IconoEscudo,
     IconoUsuario,
@@ -46,7 +46,16 @@ function Dashboard() {
     const [turnoActivoControl, setTurnoActivoControl] = useState(TURNOS.MANANA);
 
     useEffect(() => {
-        setAlumnos(getAlumnos());
+        let activo = true;
+        obtenerAlumnosBackend()
+            .then((lista) => {
+                if (activo) setAlumnos(lista);
+            })
+            .catch((err) => {
+                console.warn('No se pudieron cargar los alumnos en Dashboard:', err);
+                if (activo) setAlumnos([]);
+            });
+        return () => { activo = false; };
     }, []);
 
     // ─── Filtrar alumnos activos (excluyendo retirados) ──────────
