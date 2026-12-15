@@ -72,7 +72,7 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 	createTable := `
 		CREATE TABLE IF NOT EXISTS "students" (
 			"ID_school"	INTEGER NOT NULL UNIQUE,
-			"date TEXT NOT NULL",
+			"date" TEXT NOT NULL,
 			"name"	TEXT NOT NULL,
 			"last_name"	TEXT NOT NULL,
 			"gender"	TEXT NOT NULL,
@@ -131,7 +131,7 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 			"school_suplies"	INTEGER,
 			"state"	INTEGER,
 			PRIMARY KEY("ID_school"),
-			FOREIGN KEY("clashroom") REFERENCES "clashroom"("ID"),
+			FOREIGN KEY("classroom") REFERENCES "clashroom"("ID"),
 			FOREIGN KEY("father_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("mother_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("representative_fk") REFERENCES "parent"("CI")
@@ -238,7 +238,7 @@ func tableWithdraw(db *sql.DB, ctx context.Context) error {
 			"physical_letter"	INTEGER,
 			"reason"	TEXT NOT NULL,
 			"efective_date"	TEXT NOT NULL,
-			"retention_date"	INTEGER NOT NULL,
+			"retention_date"	TEXT NOT NULL,
 			PRIMARY KEY("ID" AUTOINCREMENT),
 			FOREIGN KEY("student_fk") REFERENCES "students"("ID_school")
 		)
@@ -272,7 +272,7 @@ func tableClassroom(db *sql.DB, ctx context.Context) error {
 			"grade"	TEXT NOT NULL,
 			"section"	TEXT NOT NULL,
 			"quotas"	INTEGER NOT NULL ,
-			"quotas_max" INTEGER NOT NULL
+			"quotas_max" INTEGER NOT NULL,
 			PRIMARY KEY("ID" AUTOINCREMENT),
 			UNIQUE(grade, section)
 		)
@@ -335,9 +335,9 @@ func tableClassroom(db *sql.DB, ctx context.Context) error {
 		{grade: "6to grado", section: "C", quotas: 30, quotasMax: 30},
 		{grade: "6to grado", section: "D", quotas: 30, quotasMax: 30},
 	}
-	insertSQL := `INSERT OR IGNORE INTO clashroom (grade, section, quotas, quotas_max) VALUES (?,?,?,?);`
+	insertSQL := `INSERT OR IGNORE INTO classroom (grade, section, quotas, quotas_max) VALUES (?,?,?,?);`
 	for _, item := range defaults {
-		_, err := tx.ExecContext(ctx, insertSQL, item.grade, item.section, item.quotas)
+		_, err := tx.ExecContext(ctx, insertSQL, item.grade, item.section, item.quotas, item.quotasMax)
 		if err != nil {
 			return fmt.Errorf("[Err_Insert_Default_Data]: %w", err)
 		}
@@ -350,14 +350,38 @@ func tableClassroom(db *sql.DB, ctx context.Context) error {
 	return nil
 }
 
-func InitSchema(db *sql.DB) {
+func InitSchema(db *sql.DB) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	tableLogin(db, ctx)
-	tableParent(db, ctx)
-	tableStudent(db, ctx)
-	tableAttendance(db, ctx)
-	tableWithdraw(db, ctx)
-	tableClassroom(db, ctx)
+	err := tableLogin(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+
+	err = tableParent(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+
+	err = tableStudent(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+
+	err = tableAttendance(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+
+	err = tableWithdraw(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+
+	err = tableClassroom(db, ctx)
+	if err != nil {
+		return fmt.Errorf("[Error_Create_Table]: %w", err)
+	}
+	return nil
 }
