@@ -148,7 +148,7 @@ func updateStudentRecord(ctx context.Context, tx *sql.Tx, student dto.Student) e
 		student.Age,
 		student.Nationality,
 		student.Address,
-		student.Clashroom,
+		student.ClassroomFK,
 		student.Note,
 		student.Right,
 		student.Left,
@@ -264,10 +264,10 @@ func validateStudentForUpdate(student dto.Student) error {
 	if student.Age < 3 || student.Age > 17 {
 		return fmt.Errorf("edad no válida")
 	}
-	if strings.TrimSpace(student.Clashroom.Grade) == "" {
+	if strings.TrimSpace(student.ClassroomFK.Grade) == "" {
 		return fmt.Errorf("grado no válido")
 	}
-	if strings.TrimSpace(student.Clashroom.Section) == "" {
+	if strings.TrimSpace(student.ClassroomFK.Section) == "" {
 		return fmt.Errorf("sección no válida")
 	}
 	if student.InhabitantNumber <= 0 {
