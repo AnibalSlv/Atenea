@@ -4,4 +4,4 @@ import {dto} from '../models';
 
 export function GetAllGrades():Promise<Array<dto.Classroom>>;
 
-export function GetClashroomsByGrade(arg1:string):Promise<Array<dto.Classroom>>;
+export function GetclassroomsByGrade(arg1:string):Promise<Array<dto.Classroom>>;

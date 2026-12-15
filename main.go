@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"log"
 
 	"atenea/backend"
@@ -26,7 +27,11 @@ func main() {
 
 	defer db.Close()
 
-	database.InitSchema(db)
+	err = database.InitSchema(db)
+	if err != nil {
+		fmt.Print(err)
+	}
+
 	BackendManager := backend.NewBackendManager(db)
 
 	err = wails.Run(&options.App{

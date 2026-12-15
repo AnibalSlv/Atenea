@@ -55,6 +55,7 @@ export namespace dto {
 	    date: string;
 	    name: string;
 	    lastName: string;
+	    gender: string;
 	    birthplace: string;
 	    dateBirth: string;
 	    age: number;
@@ -123,6 +124,7 @@ export namespace dto {
 	        this.date = source["date"];
 	        this.name = source["name"];
 	        this.lastName = source["lastName"];
+	        this.gender = source["gender"];
 	        this.birthplace = source["birthplace"];
 	        this.dateBirth = source["dateBirth"];
 	        this.age = source["age"];
