@@ -138,8 +138,10 @@ func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 	queryStudent := `
 	INSERT INTO "students" (
 		"ID_school",
+		"date",
 		"name",
 		"last_name",
+		"gender",
 		"birth_place",
 		"date_birth",
 		"age",
@@ -200,13 +202,15 @@ func inscription(ctx context.Context, tx *sql.Tx, student dto.Student) error {
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
 		?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-		?, ?, ?, ?, ?, ?, ?
+		?, ?, ?, ?, ?, ?, ?, ?, ?
 	);`
 
 	_, err := tx.ExecContext(ctx, queryStudent,
 		student.IDSchool,
+		student.Date,
 		student.Name,
 		student.LastName,
+		student.Gender,
 		student.BirthPlace,
 		student.DateBirth,
 		student.Age,
