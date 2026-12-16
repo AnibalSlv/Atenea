@@ -26,7 +26,7 @@ const REG_MEDICO      = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s\.]+$/;
 const REG_LUGAR       = /^[a-zA-Z\u00C0-\u024FáéíóúÁÉÍÓÚüÜñÑ0-9\s\/\-\.,#]+$/;
 const REG_TELEFONO    = /^[0-9\-\+\s]{7,15}$/;
 const REG_EMAIL       = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REG_CEDULA      = /^([VEve]-?)?\d{3,30}$/;
+const REG_CEDULA      = /^([VEve]-?)?\d{7,15}$/;
 
 const CAMPO_A_TAB = {
     fechaIngreso: 'estudiante', cedulaEscolar: 'estudiante',
@@ -100,9 +100,9 @@ function filtrarTecla(filtro, e, maxLength, currentVal) {
     }
 }
 
-function CampoTexto({ label, value, onChange, error, placeholder, tipo = 'text', span, requerido, disabled, readOnly, min, max, maxLength, filtro }) {
+function CampoTexto({ id, label, value, onChange, error, placeholder, tipo = 'text', span, requerido, disabled, readOnly, min, max, maxLength, filtro }) {
     return (
-        <div className={`campo-grupo${span ? ' campo-grupo--span' : ''}`} style={span ? { gridColumn: '1 / -1' } : {}}>
+        <div id={id} className={`campo-grupo${span ? ' campo-grupo--span' : ''}`} style={span ? { gridColumn: '1 / -1' } : {}}>
             <label className="campo-label">{label}{requerido ? ' *' : ''}</label>
             <input
                 type={tipo}
@@ -177,16 +177,48 @@ function calcularEdad(fechaStr) {
     return edad >= 0 ? String(edad) : '';
 }
 
+// Devuelve el rango permitido para fecha de inscripción: máximo 7 días antes de hoy y hasta hoy (YYYY-MM-DD)
+function formatearFechaISO(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function obtenerRangoFechaInscripcion() {
+    const ahora = new Date();
+    const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    const min = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 7);
+    return {
+        minStr: formatearFechaISO(min),
+        maxStr: formatearFechaISO(hoy),
+    };
+}
+
 // ─── Lógica de validación por pestaña ────────────────────────────────────────
 function validarTab(tabId, form) {
     const e = {};
     if (!form) return e;
 
     if (tabId === 'estudiante') {
+        if (form.fechaIngreso) {
+            const fechaIng = new Date(form.fechaIngreso + 'T00:00:00');
+            if (isNaN(fechaIng.getTime())) {
+                e.fechaIngreso = 'Fecha de inscripción inválida.';
+            } else {
+                const { minStr, maxStr } = obtenerRangoFechaInscripcion();
+                if (form.fechaIngreso < minStr) {
+                    e.fechaIngreso = 'La fecha de inscripción permite máximo 7 días antes de la fecha actual.';
+                } else if (form.fechaIngreso > maxStr) {
+                    e.fechaIngreso = 'La fecha de inscripción no puede ser una fecha futura.';
+                }
+            }
+        }
+
         if (!form.cedulaEscolar?.trim())
             e.cedulaEscolar = 'La cédula escolar es obligatoria.';
         else if (!REG_CEDULA.test(form.cedulaEscolar.trim()))
-            e.cedulaEscolar = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.cedulaEscolar = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
 
         if (!form.nombres?.trim())
             e.nombres = 'El nombre es obligatorio.';
@@ -257,7 +289,7 @@ function validarTab(tabId, form) {
             e.telefonoMadre = 'Formato inválido. Ej: 04141234567.';
 
         if (form.ciMadre && !REG_CEDULA.test(form.ciMadre.trim()))
-            e.ciMadre = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciMadre = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoMadre && !REG_EMAIL.test(form.correoMadre.trim()))
             e.correoMadre = 'Correo inválido.';
 
@@ -274,7 +306,7 @@ function validarTab(tabId, form) {
             e.telefonoPadre = 'Formato inválido. Ej: 04141234567.';
 
         if (form.ciPadre && !REG_CEDULA.test(form.ciPadre.trim()))
-            e.ciPadre = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciPadre = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoPadre && !REG_EMAIL.test(form.correoPadre.trim()))
             e.correoPadre = 'Correo inválido.';
     }
@@ -299,7 +331,7 @@ function validarTab(tabId, form) {
             e.telefonoRepresentante = 'Formato inválido.';
 
         if (form.ciRepresentante && !REG_CEDULA.test(form.ciRepresentante.trim()))
-            e.ciRepresentante = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciRepresentante = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoRepresentante && !REG_EMAIL.test(form.correoRepresentante.trim()))
             e.correoRepresentante = 'Correo inválido.';
     }
@@ -486,6 +518,32 @@ function Inscribir() {
         });
     };
 
+    const desplazarHaciaCampo = (campo) => {
+        if (!campo) return;
+        setTimeout(() => {
+            const el = document.getElementById(`campo-${campo}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const control = el.querySelector('input, select, button');
+                if (control && typeof control.focus === 'function') {
+                    control.focus({ preventScroll: true });
+                }
+            } else {
+                const contenedor = document.querySelector('.main-layout__contenido');
+                if (contenedor) contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }, 80);
+    };
+
+    const desplazarArriba = () => {
+        const contenedor = document.querySelector('.main-layout__contenido');
+        if (contenedor) {
+            contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
     const handleSiguiente = (e) => {
         if (e) {
             e.preventDefault();
@@ -500,10 +558,12 @@ function Inscribir() {
         const errTab = validarTab(tabActiva, formActual);
         if (Object.keys(errTab).length > 0) {
             setErrores((prev) => ({ ...prev, ...errTab }));
+            desplazarHaciaCampo(Object.keys(errTab)[0]);
             return;
         }
         setErrores({});
         setTabActiva(TABS[tabIndex + 1].id);
+        desplazarArriba();
     };
 
     const handleAtras = (e) => {
@@ -513,6 +573,7 @@ function Inscribir() {
         }
         setErrores({});
         setTabActiva(TABS[tabIndex - 1].id);
+        desplazarArriba();
     };
 
     const handleReinscribir = async (e) => {
@@ -521,6 +582,7 @@ function Inscribir() {
         const errPromocion = validarPromocionReinscripcion(alumnoEncontrado.gradoNivel, gradoSeleccionado);
         if (errPromocion) {
             setErrores((prev) => ({ ...prev, gradoReinscripcion: errPromocion }));
+            desplazarHaciaCampo('gradoReinscripcion');
             return;
         }
         setGuardando(true);
@@ -533,6 +595,7 @@ function Inscribir() {
             }
             await cargarAlumnosExistentes();
             setMensajeExito(`${alumnoEncontrado.nombres} ${alumnoEncontrado.apellidos} re-inscrito en ${gradoSeleccionado} "${nuevaSeccion}".`);
+            desplazarArriba();
             reset();
         } catch (err) {
             console.error('Error al re-inscribir alumno:', err);
@@ -555,7 +618,10 @@ function Inscribir() {
         if (Object.keys(errTotal).length > 0) {
             setErrores(errTotal);
             const primerCampo = Object.keys(errTotal)[0];
-            if (CAMPO_A_TAB[primerCampo]) setTabActiva(CAMPO_A_TAB[primerCampo]);
+            if (CAMPO_A_TAB[primerCampo]) {
+                setTabActiva(CAMPO_A_TAB[primerCampo]);
+            }
+            desplazarHaciaCampo(primerCampo);
             return;
         }
 
@@ -574,6 +640,7 @@ function Inscribir() {
             }
             await cargarAlumnosExistentes();
             setMensajeExito('Alumno Registrado con éxito');
+            desplazarArriba();
             reset();
         } catch (err) {
             console.error('Error al inscribir alumno:', err);
@@ -598,6 +665,7 @@ function Inscribir() {
     const F = (campo, label, placeholder, opts = {}) => (
         <CampoTexto
             key={campo}
+            id={`campo-${campo}`}
             label={label}
             placeholder={placeholder}
             value={datosForm[campo]}
@@ -614,6 +682,8 @@ function Inscribir() {
             filtro={opts.filtro}
         />
     );
+
+    const { minStr: minFechaInscripcion, maxStr: maxFechaInscripcion } = obtenerRangoFechaInscripcion();
 
     const esParejaActiva = (opc) => {
         if (!datosForm?.situacionPareja) return false;
@@ -647,18 +717,6 @@ function Inscribir() {
             </header>
 
             {mensajeExito && <div className="inscribir-alerta-exito">{mensajeExito}</div>}
-            {errorBackend && (
-                <div
-                    className="inscribir-alerta-exito"
-                    style={{
-                        backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
-                        borderColor: 'var(--color-rojo, #e63946)',
-                        color: 'var(--color-rojo, #e63946)',
-                    }}
-                >
-                    ⚠ {errorBackend}
-                </div>
-            )}
 
             {/* PASO 1: Tipo de Alumno y Grado Objetivo (si es Nuevo Ingreso) */}
             <div className="inscribir-card-paso1">
@@ -733,7 +791,7 @@ function Inscribir() {
                                 </p>
                             </div>
                             <div className="form-grid-2" style={{ marginTop: '16px' }}>
-                                <div className="campo-grupo">
+                                <div id="campo-gradoReinscripcion" className="campo-grupo">
                                     <label className="campo-label">Grado Objetivo (Nuevo Grado) *</label>
                                     <select
                                         className={`campo-select${errorPromocionReinscripcion ? ' campo-input--error' : ''}`}
@@ -776,6 +834,19 @@ function Inscribir() {
                             {errorPromocionReinscripcion && (
                                 <div className="campo-error-msg" style={{ margin: '8px 0 16px 0', fontSize: '0.85rem', fontWeight: 700 }}>
                                     ⚠ {errorPromocionReinscripcion}
+                                </div>
+                            )}
+
+                            {errorBackend && (
+                                <div
+                                    className="inscribir-alerta-exito"
+                                    style={{
+                                        backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
+                                        borderColor: 'var(--color-rojo, #e63946)',
+                                        color: 'var(--color-rojo, #e63946)',
+                                    }}
+                                >
+                                    ⚠ {errorBackend}
                                 </div>
                             )}
 
@@ -834,8 +905,8 @@ function Inscribir() {
 
                                 {/* Fila 1: Fecha inscripción + Cédula Escolar */}
                                 <div className="form-grid-2">
-                                    {F('fechaIngreso', 'Fecha de Inscripción', '', { tipo: 'date' })}
-                                    {F('cedulaEscolar', 'Cédula Escolar', 'Ej: 13100111', { req: true, filtro: 'soloDigitos', maxLength: 30 })}
+                                    {F('fechaIngreso', 'Fecha de Inscripción', '', { tipo: 'date', min: minFechaInscripcion, max: maxFechaInscripcion })}
+                                    {F('cedulaEscolar', 'Cédula Escolar', 'Ej: 13100111', { req: true, filtro: 'soloDigitos', maxLength: 15 })}
                                 </div>
 
                                 {/* Fila 2: Apellidos + Nombres */}
@@ -854,6 +925,7 @@ function Inscribir() {
                                 {/* Fila 4: Nacionalidad + Dirección */}
                                 <div className="form-grid-2">
                                     <CampoTexto
+                                        id="campo-nacionalidad"
                                         label="Nacionalidad"
                                         placeholder="Venezolana"
                                         value={datosForm.nacionalidad}
@@ -900,7 +972,7 @@ function Inscribir() {
 
                                 {/* Fila 6: Género + Lateralidad */}
                                 <div className="form-grid-2">
-                                    <div className="campo-grupo">
+                                    <div id="campo-genero" className="campo-grupo">
                                         <label className="campo-label">Género *</label>
                                         <div className="pills-sino-container">
                                             <button type="button"
@@ -947,9 +1019,9 @@ function Inscribir() {
                                     {F('diagnosticoEspecial', 'Diagnóstico Médico (si aplica)', 'Condición médica o pedagógica especial', { span: true })}
                                 </div>
                                 <div className="form-grid-2">
-                                    <CampoTexto label="Médico Tratante" placeholder="Nombre del especialista (ej: Dr. Marta)"
+                                    <CampoTexto id="campo-medicoTratante" label="Médico Tratante" placeholder="Nombre del especialista (ej: Dr. Marta)"
                                         value={datosForm.medicoTratante} onChange={(v) => cambiar('medicoTratante', v)} error={errores.medicoTratante} filtro="soloLetrasYPunto" />
-                                    <CampoTexto label="Teléfono del Médico" placeholder="04121234567"
+                                    <CampoTexto id="campo-telefonoMedico" label="Teléfono del Médico" placeholder="04121234567"
                                         value={datosForm.telefonoMedico} onChange={(v) => cambiar('telefonoMedico', v)} error={errores.telefonoMedico} filtro="soloDigitos"
                                         maxLength={datosForm.telefonoMedico?.startsWith('0') ? 11 : 10} />
                                 </div>
@@ -969,37 +1041,37 @@ function Inscribir() {
 
                                 <h3 className="subseccion-titulo">Madre</h3>
                                 <div className="form-grid-4">
-                                    <CampoTexto label="Nombre de la Madre" filtro="soloLetras" maxLength={50} placeholder="Nombres y apellidos"
+                                    <CampoTexto id="campo-nombreMadre" label="Nombre de la Madre" filtro="soloLetras" maxLength={50} placeholder="Nombres y apellidos"
                                         value={datosForm.nombreMadre} onChange={(v) => cambiar('nombreMadre', v)} error={errores.nombreMadre} requerido />
-                                    <CampoTexto label="C.I. de la Madre" placeholder="Ej: 15123456"
+                                    <CampoTexto id="campo-ciMadre" label="C.I. de la Madre" placeholder="Ej: 15123456"
                                         value={datosForm.ciMadre} onChange={(v) => cambiar('ciMadre', v)} error={errores.ciMadre} filtro="cedulaNum"
-                                        maxLength={30} />
+                                        maxLength={15} />
                                     {F('instruccionMadre', 'Nivel de Instrucción', 'Bachiller, TSU, Univ.')}
                                     {F('ocupacionMadre', 'Ocupación', 'Oficio o profesión')}
                                     {F('lugarTrabajoMadre', 'Lugar de Trabajo', 'Empresa o institución')}
                                     {F('direccionTrabajoMadre', 'Dirección del Trabajo', 'Dirección laboral', { maxLength: 100 })}
-                                    <CampoTexto label="Teléfono de la Madre" placeholder="04141234567"
+                                    <CampoTexto id="campo-telefonoMadre" label="Teléfono de la Madre" placeholder="04141234567"
                                         value={datosForm.telefonoMadre} onChange={(v) => cambiar('telefonoMadre', v)} error={errores.telefonoMadre} requerido filtro="soloDigitos"
                                         maxLength={datosForm.telefonoMadre?.startsWith('0') ? 11 : 10} />
-                                    <CampoTexto label="Correo de la Madre" placeholder="correo@ejemplo.com" tipo="email"
+                                    <CampoTexto id="campo-correoMadre" label="Correo de la Madre" placeholder="correo@ejemplo.com" tipo="email"
                                         value={datosForm.correoMadre} onChange={(v) => cambiar('correoMadre', v)} error={errores.correoMadre} />
                                 </div>
 
                                 <h3 className="subseccion-titulo" style={{ marginTop: '20px' }}>Padre</h3>
                                 <div className="form-grid-4">
-                                    <CampoTexto label="Nombre del Padre" filtro="soloLetras" maxLength={50} placeholder="Nombres y apellidos"
+                                    <CampoTexto id="campo-nombrePadre" label="Nombre del Padre" filtro="soloLetras" maxLength={50} placeholder="Nombres y apellidos"
                                         value={datosForm.nombrePadre} onChange={(v) => cambiar('nombrePadre', v)} error={errores.nombrePadre} requerido />
-                                    <CampoTexto label="C.I. del Padre" placeholder="Ej: 12345678"
+                                    <CampoTexto id="campo-ciPadre" label="C.I. del Padre" placeholder="Ej: 12345678"
                                         value={datosForm.ciPadre} onChange={(v) => cambiar('ciPadre', v)} error={errores.ciPadre} filtro="cedulaNum"
-                                        maxLength={30} />
+                                        maxLength={15} />
                                     {F('instruccionPadre', 'Nivel de Instrucción', 'Bachiller, TSU, Univ.')}
                                     {F('ocupacionPadre', 'Ocupación', 'Oficio o profesión')}
                                     {F('lugarTrabajoPadre', 'Lugar de Trabajo', 'Empresa o institución')}
                                     {F('direccionTrabajoPadre', 'Dirección del Trabajo', 'Dirección laboral', { maxLength: 100 })}
-                                    <CampoTexto label="Teléfono del Padre" placeholder="04141234567"
+                                    <CampoTexto id="campo-telefonoPadre" label="Teléfono del Padre" placeholder="04141234567"
                                         value={datosForm.telefonoPadre} onChange={(v) => cambiar('telefonoPadre', v)} error={errores.telefonoPadre} requerido filtro="soloDigitos"
                                         maxLength={datosForm.telefonoPadre?.startsWith('0') ? 11 : 10} />
-                                    <CampoTexto label="Correo del Padre" placeholder="correo@ejemplo.com" tipo="email"
+                                    <CampoTexto id="campo-correoPadre" label="Correo del Padre" placeholder="correo@ejemplo.com" tipo="email"
                                         value={datosForm.correoPadre} onChange={(v) => cambiar('correoPadre', v)} error={errores.correoPadre} />
                                 </div>
 
@@ -1021,16 +1093,16 @@ function Inscribir() {
                                     <h2 className="seccion-titulo-texto">Nombre del Representante</h2>
                                 </div>
                                 <div className="form-grid-3">
-                                    <CampoTexto label="Nombre y Apellido" filtro="soloLetras" maxLength={50} placeholder="Nombre completo"
+                                    <CampoTexto id="campo-nombreRepresentante" label="Nombre y Apellido" filtro="soloLetras" maxLength={50} placeholder="Nombre completo"
                                         value={datosForm.nombreRepresentante} onChange={(v) => cambiar('nombreRepresentante', v)} error={errores.nombreRepresentante} requerido />
-                                    <CampoTexto label="Cédula de Identidad" placeholder="Ej: 12345678"
+                                    <CampoTexto id="campo-ciRepresentante" label="Cédula de Identidad" placeholder="Ej: 12345678"
                                         value={datosForm.ciRepresentante} onChange={(v) => cambiar('ciRepresentante', v)} error={errores.ciRepresentante} filtro="cedulaNum"
-                                        maxLength={30} />
+                                        maxLength={15} />
                                     {F('ocupacionRepresentante', 'Ocupación', 'Oficio o profesión')}
-                                    <CampoTexto label="Teléfono de Contacto" placeholder="04161234567"
+                                    <CampoTexto id="campo-telefonoRepresentante" label="Teléfono de Contacto" placeholder="04161234567"
                                         value={datosForm.telefonoRepresentante} onChange={(v) => cambiar('telefonoRepresentante', v)} error={errores.telefonoRepresentante} requerido filtro="soloDigitos"
                                         maxLength={datosForm.telefonoRepresentante?.startsWith('0') ? 11 : 10} />
-                                    <CampoTexto label="Correo Electrónico" placeholder="correo@ejemplo.com" tipo="email"
+                                    <CampoTexto id="campo-correoRepresentante" label="Correo Electrónico" placeholder="correo@ejemplo.com" tipo="email"
                                         value={datosForm.correoRepresentante} onChange={(v) => cambiar('correoRepresentante', v)} error={errores.correoRepresentante} />
                                     {F('direccionRepresentante', 'Dirección del Representante', 'Dirección completa', { span: true, maxLength: 100 })}
                                 </div>
@@ -1039,7 +1111,7 @@ function Inscribir() {
 
                         {/* ── 5. Situación de la Pareja ─────────────────────── */}
                         {tabActiva === 'pareja' && (
-                            <section className="seccion-bloque">
+                            <section id="campo-situacionPareja" className="seccion-bloque">
                                 <div className="seccion-titulo-barra">
                                     <span className="seccion-numero-badge">5</span>
                                     <h2 className="seccion-titulo-texto">Situación de la Pareja</h2>
@@ -1063,7 +1135,7 @@ function Inscribir() {
                                     <h2 className="seccion-titulo-texto">Vivienda</h2>
                                 </div>
                                 <div className="form-grid-4">
-                                    <div className="campo-grupo">
+                                    <div id="campo-tipoVivienda" className="campo-grupo">
                                         <label className="campo-label">Condición de la Casa *</label>
                                         <select className={`campo-select${errores.tipoVivienda ? ' campo-input--error' : ''}`}
                                             value={datosForm.tipoVivienda}
@@ -1075,7 +1147,7 @@ function Inscribir() {
                                         </select>
                                         {errores.tipoVivienda && <span className="campo-error-msg">⚠ {errores.tipoVivienda}</span>}
                                     </div>
-                                    <CampoTexto label="Número de Cuartos" placeholder="Ej: 3" tipo="number"
+                                    <CampoTexto id="campo-cuartosVivienda" label="Número de Cuartos" placeholder="Ej: 3" tipo="number"
                                         value={datosForm.cuartosVivienda} onChange={(v) => cambiar('cuartosVivienda', v)} error={errores.cuartosVivienda} min={1} filtro="enteroPositivo" />
                                     <div className="campo-grupo">
                                         <label className="campo-label">Material de las Paredes</label>
@@ -1112,11 +1184,11 @@ function Inscribir() {
                                     <h2 className="seccion-titulo-texto">Habitantes</h2>
                                 </div>
                                 <div className="form-grid-3">
-                                    <CampoTexto label="Personas en la Vivienda" placeholder="Cantidad total" tipo="number"
+                                    <CampoTexto id="campo-cantidadPersonasVivienda" label="Personas en la Vivienda" placeholder="Cantidad total" tipo="number"
                                         value={datosForm.cantidadPersonasVivienda} onChange={(v) => cambiar('cantidadPersonasVivienda', v)} error={errores.cantidadPersonasVivienda} min={1} filtro="enteroPositivo" />
-                                    <CampoTexto label="Familias en la Vivienda" placeholder="Número de familias" tipo="number"
+                                    <CampoTexto id="campo-familiasEnVivienda" label="Familias en la Vivienda" placeholder="Número de familias" tipo="number"
                                         value={datosForm.familiasEnVivienda} onChange={(v) => cambiar('familiasEnVivienda', v)} error={errores.familiasEnVivienda} min={1} filtro="enteroPositivo" />
-                                    <CampoTexto label="Número de Hermanos" placeholder="Cantidad de hermanos" tipo="number"
+                                    <CampoTexto id="campo-numeroHermanos" label="Número de Hermanos" placeholder="Cantidad de hermanos" tipo="number"
                                         value={datosForm.numeroHermanos} onChange={(v) => cambiar('numeroHermanos', v)} error={errores.numeroHermanos} min={0} filtro="enteroPositivo" />
                                 </div>
                             </section>
@@ -1131,9 +1203,9 @@ function Inscribir() {
                                 </div>
                                 <div className="grid-condiciones-sanitarias">
                                     {condItems8.map((s) => (
-                                        <div key={s.id} className="condicion-card-box">
+                                        <div key={s.id} id={`campo-${s.id}`} className="condicion-card-box">
                                             <div className={`condicion-item ${errores[s.id] ? 'condicion-item--error' : ''}`}>
-                                                <span className="condicion-texto">{s.label} *</span>
+                                                <span className="condicion-texto">{`${s.label}\u00A0*`}</span>
                                                 <BotonesSiNo value={datosForm[s.id]} onChange={(v) => cambiar(s.id, v)} />
                                             </div>
                                             {errores[s.id] && <span className="campo-error-msg">⚠ {errores[s.id]}</span>}
@@ -1151,10 +1223,10 @@ function Inscribir() {
                                     <h2 className="seccion-titulo-texto">Otros (Condiciones del Hogar)</h2>
                                 </div>
 
-                                <div className="condicion-card-box" style={{ marginBottom: '16px' }}>
+                                <div id="campo-aguaPotableContinua" className="condicion-card-box condicion-card-box--agua" style={{ marginBottom: '16px' }}>
                                     <div className={`condicion-item ${errores.aguaPotableContinua ? 'condicion-item--error' : ''}`}>
-                                        <span className="condicion-texto">Agua Potable Continua *</span>
-                                        <div className="pills-sino-container" style={{ width: '210px' }}>
+                                        <span className="condicion-texto">{`Agua Potable Continua\u00A0*`}</span>
+                                        <div className="pills-sino-container pills-agua-container">
                                             {['Sí', 'No', 'A veces'].map((op) => (
                                                 <button key={op} type="button"
                                                     className={`pill-sino-btn ${datosForm.aguaPotableContinua === op ? 'pill-sino-btn--si-activo' : ''}`}
@@ -1167,9 +1239,9 @@ function Inscribir() {
 
                                 <div className="grid-condiciones-sanitarias">
                                     {condItems9.map((s) => (
-                                        <div key={s.id} className="condicion-card-box">
+                                        <div key={s.id} id={`campo-${s.id}`} className="condicion-card-box">
                                             <div className={`condicion-item ${errores[s.id] ? 'condicion-item--error' : ''}`}>
-                                                <span className="condicion-texto">{s.label} *</span>
+                                                <span className="condicion-texto">{`${s.label}\u00A0*`}</span>
                                                 <BotonesSiNo value={datosForm[s.id]} onChange={(v) => cambiar(s.id, v)} />
                                             </div>
                                             {errores[s.id] && <span className="campo-error-msg">⚠ {errores[s.id]}</span>}
@@ -1180,6 +1252,19 @@ function Inscribir() {
                         )}
 
                     </div>
+
+                    {errorBackend && (
+                        <div
+                            className="inscribir-alerta-exito"
+                            style={{
+                                backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
+                                borderColor: 'var(--color-rojo, #e63946)',
+                                color: 'var(--color-rojo, #e63946)',
+                            }}
+                        >
+                            ⚠ {errorBackend}
+                        </div>
+                    )}
 
                     {/* Navegación Siguiente / Atrás */}
                     <div className="inscribir-wizard-nav">

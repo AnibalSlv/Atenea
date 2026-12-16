@@ -10,7 +10,7 @@ const REG_MEDICO      = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s\.]+$/;
 const REG_LUGAR       = /^[a-zA-Z\u00C0-\u024FáéíóúÁÉÍÓÚüÜñÑ0-9\s\/\-\.,#]+$/;
 const REG_TELEFONO    = /^[0-9\-\+\s]{7,15}$/;
 const REG_EMAIL       = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const REG_CEDULA      = /^([VEve]-?)?\d{3,30}$/;
+const REG_CEDULA      = /^([VEve]-?)?\d{7,15}$/;
 
 const SECCIONES_PLANILLA = [
     { id: 'estudiante',    numero: 1, titulo: 'Datos del Estudiante', keywords: 'estudiante alumno nombre apellido cedula escolar nacimiento fecha edad nacionalidad direccion grado turno seccion literal genero varon hembra lateralidad derecho izquierdo institucion origen fiebre medicamento paracetamol alergias' },
@@ -70,6 +70,23 @@ function calcularEdad(fechaStr) {
     return edad >= 0 ? String(edad) : '';
 }
 
+function formatearFechaISO(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function obtenerRangoFechaInscripcion() {
+    const ahora = new Date();
+    const hoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+    const min = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 7);
+    return {
+        minStr: formatearFechaISO(min),
+        maxStr: formatearFechaISO(hoy),
+    };
+}
+
 function validarTab(tabId, form) {
     const e = {};
     if (!form) return e;
@@ -78,7 +95,7 @@ function validarTab(tabId, form) {
         if (!form.cedulaEscolar?.trim())
             e.cedulaEscolar = 'La cédula escolar es obligatoria.';
         else if (!REG_CEDULA.test(form.cedulaEscolar.trim()))
-            e.cedulaEscolar = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.cedulaEscolar = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
 
         if (!form.nombres?.trim())
             e.nombres = 'El nombre es obligatorio.';
@@ -149,7 +166,7 @@ function validarTab(tabId, form) {
             e.telefonoMadre = 'Formato inválido. Ej: 04141234567.';
 
         if (form.ciMadre && !REG_CEDULA.test(form.ciMadre.trim()))
-            e.ciMadre = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciMadre = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoMadre && !REG_EMAIL.test(form.correoMadre.trim()))
             e.correoMadre = 'Correo inválido.';
 
@@ -166,7 +183,7 @@ function validarTab(tabId, form) {
             e.telefonoPadre = 'Formato inválido. Ej: 04141234567.';
 
         if (form.ciPadre && !REG_CEDULA.test(form.ciPadre.trim()))
-            e.ciPadre = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciPadre = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoPadre && !REG_EMAIL.test(form.correoPadre.trim()))
             e.correoPadre = 'Correo inválido.';
     }
@@ -191,7 +208,7 @@ function validarTab(tabId, form) {
             e.telefonoRepresentante = 'Formato inválido.';
 
         if (form.ciRepresentante && !REG_CEDULA.test(form.ciRepresentante.trim()))
-            e.ciRepresentante = 'Solo números (entre 3 y 30 dígitos). Sin letras.';
+            e.ciRepresentante = 'Solo números (entre 7 y 15 dígitos). Sin letras.';
         if (form.correoRepresentante && !REG_EMAIL.test(form.correoRepresentante.trim()))
             e.correoRepresentante = 'Correo inválido.';
     }
@@ -498,6 +515,19 @@ function Alumnos() {
         const datosActualizados = { ...datos, edad: edadExacta };
 
         const errTotal = validarTodo(datosActualizados);
+        if (datosActualizados.fechaIngreso && datosActualizados.fechaIngreso !== alumnoOriginal?.fechaIngreso) {
+            const fechaIng = new Date(datosActualizados.fechaIngreso + 'T00:00:00');
+            if (isNaN(fechaIng.getTime())) {
+                errTotal.fechaIngreso = 'Fecha de inscripción inválida.';
+            } else {
+                const { minStr, maxStr } = obtenerRangoFechaInscripcion();
+                if (datosActualizados.fechaIngreso < minStr) {
+                    errTotal.fechaIngreso = 'La fecha de inscripción permite máximo 7 días antes de la fecha actual.';
+                } else if (datosActualizados.fechaIngreso > maxStr) {
+                    errTotal.fechaIngreso = 'La fecha de inscripción no puede ser una fecha futura.';
+                }
+            }
+        }
         if (Object.keys(errTotal).length > 0) {
             setErrores(errTotal);
             const primerCampo = Object.keys(errTotal)[0];
@@ -507,7 +537,13 @@ function Alumnos() {
             }
             setTimeout(() => {
                 const el = document.getElementById(`campo-${primerCampo}`) || document.getElementById(`seccion-${tabDestino}`);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const control = el.querySelector('input, select, button');
+                    if (control && typeof control.focus === 'function') {
+                        control.focus({ preventScroll: true });
+                    }
+                }
             }, 100);
             return;
         }
@@ -526,6 +562,8 @@ function Alumnos() {
             setModoEdicion(false);
             setErrores({});
             setMensajeExito('Alumno actualizado con éxito');
+            const contenedor = document.querySelector('.main-layout__contenido');
+            if (contenedor) contenedor.scrollTo({ top: 0, behavior: 'smooth' });
             setTimeout(() => setMensajeExito(''), 4000);
         } catch (err) {
             console.error('Error al actualizar alumno:', err);
@@ -550,6 +588,8 @@ function Alumnos() {
             return false;
         });
     };
+
+    const { minStr: minFechaInscripcion, maxStr: maxFechaInscripcion } = obtenerRangoFechaInscripcion();
 
     // Helper para campos de texto limpios
     const F = (campo, label, placeholder, opts = {}) => (
@@ -908,8 +948,8 @@ function Alumnos() {
                                 </div>
 
                                 <div className="form-grid-2">
-                                    {F('fechaIngreso', 'Fecha de Inscripción', '', { tipo: 'date' })}
-                                    {F('cedulaEscolar', 'Cédula Escolar', 'Ej: 13100111', { req: true, filtro: 'soloDigitos', maxLength: 30 })}
+                                    {F('fechaIngreso', 'Fecha de Inscripción', '', { tipo: 'date', min: minFechaInscripcion, max: maxFechaInscripcion })}
+                                    {F('cedulaEscolar', 'Cédula Escolar', 'Ej: 13100111', { req: true, filtro: 'soloDigitos', maxLength: 15 })}
                                 </div>
 
                                 <div className="form-grid-2">
@@ -925,6 +965,7 @@ function Alumnos() {
 
                                 <div className="form-grid-2">
                                     <CampoTexto
+                                        id="campo-nacionalidad"
                                         label="Nacionalidad"
                                         placeholder="Venezolana"
                                         value={datos.nacionalidad}
@@ -983,7 +1024,7 @@ function Alumnos() {
                                 </div>
 
                                 <div className="form-grid-2">
-                                    <div className="campo-grupo">
+                                    <div id="campo-genero" className="campo-grupo">
                                         <label className="campo-label">Género {modoEdicion ? ' *' : ''}</label>
                                         <div className="pills-sino-container">
                                             <button
@@ -1054,6 +1095,7 @@ function Alumnos() {
 
                                 <div className="form-grid-2">
                                     <CampoTexto
+                                        id="campo-medicoTratante"
                                         label="Médico Tratante"
                                         placeholder="Nombre del especialista (ej: Dr. Marta)"
                                         value={datos.medicoTratante}
@@ -1063,6 +1105,7 @@ function Alumnos() {
                                         filtro="soloLetrasYPunto"
                                     />
                                     <CampoTexto
+                                        id="campo-telefonoMedico"
                                         label="Teléfono del Médico"
                                         placeholder="04121234567"
                                         value={datos.telefonoMedico}
@@ -1091,6 +1134,7 @@ function Alumnos() {
                                 <h3 className="subseccion-titulo">Madre</h3>
                                 <div className="form-grid-4">
                                     <CampoTexto
+                                        id="campo-nombreMadre"
                                         label="Nombre de la Madre"
                                         filtro="soloLetras"
                                         maxLength={50}
@@ -1102,6 +1146,7 @@ function Alumnos() {
                                         disabled={!modoEdicion}
                                     />
                                     <CampoTexto
+                                        id="campo-ciMadre"
                                         label="C.I. de la Madre"
                                         placeholder="Ej: 15123456"
                                         value={datos.ciMadre}
@@ -1109,13 +1154,14 @@ function Alumnos() {
                                         error={errores.ciMadre}
                                         disabled={!modoEdicion}
                                         filtro="cedulaNum"
-                                        maxLength={30}
+                                        maxLength={15}
                                     />
                                     {F('instruccionMadre', 'Nivel de Instrucción', 'Bachiller, TSU, Univ.')}
                                     {F('ocupacionMadre', 'Ocupación', 'Oficio o profesión')}
                                     {F('lugarTrabajoMadre', 'Lugar de Trabajo', 'Empresa o institución')}
                                     {F('direccionTrabajoMadre', 'Dirección del Trabajo', 'Dirección laboral', { maxLength: 100 })}
                                     <CampoTexto
+                                        id="campo-telefonoMadre"
                                         label="Teléfono de la Madre"
                                         placeholder="04141234567"
                                         value={datos.telefonoMadre}
@@ -1127,6 +1173,7 @@ function Alumnos() {
                                         maxLength={datos.telefonoMadre?.startsWith('0') ? 11 : 10}
                                     />
                                     <CampoTexto
+                                        id="campo-correoMadre"
                                         label="Correo de la Madre"
                                         placeholder="correo@ejemplo.com"
                                         tipo="email"
@@ -1140,6 +1187,7 @@ function Alumnos() {
                                 <h3 className="subseccion-titulo">Padre</h3>
                                 <div className="form-grid-4">
                                     <CampoTexto
+                                        id="campo-nombrePadre"
                                         label="Nombre del Padre"
                                         filtro="soloLetras"
                                         maxLength={50}
@@ -1151,6 +1199,7 @@ function Alumnos() {
                                         disabled={!modoEdicion}
                                     />
                                     <CampoTexto
+                                        id="campo-ciPadre"
                                         label="C.I. del Padre"
                                         placeholder="Ej: 12345678"
                                         value={datos.ciPadre}
@@ -1158,13 +1207,14 @@ function Alumnos() {
                                         error={errores.ciPadre}
                                         disabled={!modoEdicion}
                                         filtro="cedulaNum"
-                                        maxLength={30}
+                                        maxLength={15}
                                     />
                                     {F('instruccionPadre', 'Nivel de Instrucción', 'Bachiller, TSU, Univ.')}
                                     {F('ocupacionPadre', 'Ocupación', 'Oficio o profesión')}
                                     {F('lugarTrabajoPadre', 'Lugar de Trabajo', 'Empresa o institución')}
                                     {F('direccionTrabajoPadre', 'Dirección del Trabajo', 'Dirección laboral', { maxLength: 100 })}
                                     <CampoTexto
+                                        id="campo-telefonoPadre"
                                         label="Teléfono del Padre"
                                         placeholder="04141234567"
                                         value={datos.telefonoPadre}
@@ -1176,6 +1226,7 @@ function Alumnos() {
                                         maxLength={datos.telefonoPadre?.startsWith('0') ? 11 : 10}
                                     />
                                     <CampoTexto
+                                        id="campo-correoPadre"
                                         label="Correo del Padre"
                                         placeholder="correo@ejemplo.com"
                                         tipo="email"
@@ -1206,6 +1257,7 @@ function Alumnos() {
 
                                 <div className="form-grid-3">
                                     <CampoTexto
+                                        id="campo-nombreRepresentante"
                                         label="Nombre y Apellido"
                                         filtro="soloLetras"
                                         maxLength={50}
@@ -1217,6 +1269,7 @@ function Alumnos() {
                                         disabled={!modoEdicion}
                                     />
                                     <CampoTexto
+                                        id="campo-ciRepresentante"
                                         label="Cédula de Identidad"
                                         placeholder="Ej: 12345678"
                                         value={datos.ciRepresentante}
@@ -1224,10 +1277,11 @@ function Alumnos() {
                                         error={errores.ciRepresentante}
                                         disabled={!modoEdicion}
                                         filtro="cedulaNum"
-                                        maxLength={30}
+                                        maxLength={15}
                                     />
                                     {F('ocupacionRepresentante', 'Ocupación', 'Oficio o profesión')}
                                     <CampoTexto
+                                        id="campo-telefonoRepresentante"
                                         label="Teléfono de Contacto"
                                         placeholder="04161234567"
                                         value={datos.telefonoRepresentante}
@@ -1239,6 +1293,7 @@ function Alumnos() {
                                         maxLength={datos.telefonoRepresentante?.startsWith('0') ? 11 : 10}
                                     />
                                     <CampoTexto
+                                        id="campo-correoRepresentante"
                                         label="Correo Electrónico"
                                         placeholder="correo@ejemplo.com"
                                         tipo="email"
@@ -1260,7 +1315,7 @@ function Alumnos() {
                                     <h2 className="seccion-titulo-texto">Situación de la Pareja</h2>
                                 </div>
 
-                                <div className="pills-grupo-opciones">
+                                <div id="campo-situacionPareja" className="pills-grupo-opciones">
                                     {['Soltero/a', 'Casado/a', 'Concubino/a', 'Divorciado/a', 'Viudo/a'].map((opc) => (
                                         <button
                                             key={opc}
@@ -1286,7 +1341,7 @@ function Alumnos() {
                                 </div>
 
                                 <div className="form-grid-4">
-                                    <div className="campo-grupo">
+                                    <div id="campo-tipoVivienda" className="campo-grupo">
                                         <label className="campo-label">Condición de la Casa {modoEdicion ? ' *' : ''}</label>
                                         <select
                                             className={`campo-select${errores.tipoVivienda ? ' campo-input--error' : ''}`}
@@ -1303,6 +1358,7 @@ function Alumnos() {
                                     </div>
 
                                     <CampoTexto
+                                        id="campo-cuartosVivienda"
                                         label="Número de Cuartos"
                                         placeholder="Ej: 3"
                                         tipo="number"
@@ -1360,6 +1416,7 @@ function Alumnos() {
 
                                 <div className="form-grid-3">
                                     <CampoTexto
+                                        id="campo-cantidadPersonasVivienda"
                                         label="Personas en la Vivienda"
                                         placeholder="Cantidad total"
                                         tipo="number"
@@ -1371,6 +1428,7 @@ function Alumnos() {
                                         filtro="enteroPositivo"
                                     />
                                     <CampoTexto
+                                        id="campo-familiasEnVivienda"
                                         label="Familias en la Vivienda"
                                         placeholder="Número de familias"
                                         tipo="number"
@@ -1382,6 +1440,7 @@ function Alumnos() {
                                         filtro="enteroPositivo"
                                     />
                                     <CampoTexto
+                                        id="campo-numeroHermanos"
                                         label="Número de Hermanos"
                                         placeholder="Cantidad de hermanos"
                                         tipo="number"
@@ -1406,9 +1465,9 @@ function Alumnos() {
 
                                 <div className="grid-condiciones-sanitarias">
                                     {condItems8.map((s) => (
-                                        <div key={s.id} className="condicion-card-box">
+                                        <div key={s.id} id={`campo-${s.id}`} className="condicion-card-box">
                                             <div className={`condicion-item ${errores[s.id] ? 'condicion-item--error' : ''}`}>
-                                                <span className="condicion-texto">{s.label} {modoEdicion ? '*' : ''}</span>
+                                                <span className="condicion-texto">{s.label}{modoEdicion ? '\u00A0*' : ''}</span>
                                                 <BotonesSiNo
                                                     value={datos[s.id]}
                                                     onChange={(v) => manejarCambio(s.id, v)}
@@ -1430,10 +1489,10 @@ function Alumnos() {
                                     <h2 className="seccion-titulo-texto">Otros (Condiciones del Hogar)</h2>
                                 </div>
 
-                                <div className="condicion-card-box" style={{ marginBottom: '16px' }}>
+                                <div id="campo-aguaPotableContinua" className="condicion-card-box condicion-card-box--agua" style={{ marginBottom: '16px' }}>
                                     <div className={`condicion-item ${errores.aguaPotableContinua ? 'condicion-item--error' : ''}`}>
-                                        <span className="condicion-texto">Agua Potable Continua {modoEdicion ? '*' : ''}</span>
-                                        <div className="pills-sino-container" style={{ width: '220px' }}>
+                                        <span className="condicion-texto">Agua Potable Continua{modoEdicion ? '\u00A0*' : ''}</span>
+                                        <div className="pills-sino-container pills-agua-container">
                                             {['Sí', 'No', 'A veces'].map((opc) => (
                                                 <button
                                                     key={opc}
@@ -1452,9 +1511,9 @@ function Alumnos() {
 
                                 <div className="grid-condiciones-sanitarias">
                                     {condItems9.map((c) => (
-                                        <div key={c.id} className="condicion-card-box">
+                                        <div key={c.id} id={`campo-${c.id}`} className="condicion-card-box">
                                             <div className={`condicion-item ${errores[c.id] ? 'condicion-item--error' : ''}`}>
-                                                <span className="condicion-texto">{c.label} {modoEdicion ? '*' : ''}</span>
+                                                <span className="condicion-texto">{c.label}{modoEdicion ? '\u00A0*' : ''}</span>
                                                 <BotonesSiNo
                                                     value={datos[c.id]}
                                                     onChange={(v) => manejarCambio(c.id, v)}

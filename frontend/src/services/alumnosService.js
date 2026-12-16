@@ -7,9 +7,9 @@ import { TURNOS } from '../constants/estructuraEscolar';
 
 // Mapeo entre los nombres de grado del frontend y los almacenados en SQLite (db_init.go)
 const GRADO_FRONT_A_BACK = {
-    '1ra Sala': 'I Sala',
-    '2da Sala': 'II Sala',
-    '3ra Sala': 'III Sala',
+    '1ra Sala': '1ra Sala',
+    '2da Sala': '2da Sala',
+    '3ra Sala': '3ra Sala',
     '1er Grado': '1er grado',
     '2do Grado': '2do grado',
     '3er Grado': '3er grado',
@@ -18,9 +18,20 @@ const GRADO_FRONT_A_BACK = {
     '6to Grado': '6to grado',
 };
 
-const GRADO_BACK_A_FRONT = Object.fromEntries(
-    Object.entries(GRADO_FRONT_A_BACK).map(([front, back]) => [back.toLowerCase(), front])
-);
+const GRADO_BACK_A_FRONT = {
+    '1ra sala': '1ra Sala',
+    'i sala': '1ra Sala',
+    '2da sala': '2da Sala',
+    'ii sala': '2da Sala',
+    '3ra sala': '3ra Sala',
+    'iii sala': '3ra Sala',
+    '1er grado': '1er Grado',
+    '2do grado': '2do Grado',
+    '3er grado': '3er Grado',
+    '4to grado': '4to Grado',
+    '5to grado': '5to Grado',
+    '6to grado': '6to Grado',
+};
 
 export const gradoFrontToBack = (gradoFront) =>
     GRADO_FRONT_A_BACK[gradoFront] || gradoFront || '';

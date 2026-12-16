@@ -408,10 +408,23 @@
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.pills-agua-container {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(76px, 1fr));
+    gap: 6px;
+    width: auto;
+    max-width: 100%;
+    flex-shrink: 0;
 }
 
 .pill-sino-btn {
     flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 7px 10px;
     border: 1px solid var(--color-borde);
     border-radius: var(--radio-pequeno);
@@ -422,6 +435,7 @@
     color: var(--color-texto-secundario);
     transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
+    text-align: center;
 }
 
 .pill-sino-btn:hover:not(.pill-sino-btn--si-activo):not(.pill-sino-btn--no-activo):not(.pill-sino-btn--activo) {
@@ -481,7 +495,7 @@
 /* ─── Grid condiciones sanitarias ───────────────────────────────────── */
 .grid-condiciones-sanitarias {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
     gap: 12px;
 }
 
@@ -491,11 +505,17 @@
     gap: 4px;
 }
 
+.condicion-card-box--agua .campo-error-msg {
+    text-align: center;
+    width: 100%;
+}
+
 .condicion-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    flex-wrap: wrap;
     background-color: var(--color-superficie);
     border: 1px solid var(--color-borde);
     border-radius: var(--radio-pequeno);
@@ -511,7 +531,9 @@
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--color-texto-principal);
-    flex: 1;
+    flex: 1 1 160px;
+    min-width: 0;
+    text-align: left;
 }
 
 /* ─── Navegación wizard (Siguiente / Atrás) ─────────────────────────── */
