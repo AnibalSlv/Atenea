@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { TODOS_LOS_GRADOS, TURNOS, obtenerGradosPermitidosReinscripcion, validarPromocionReinscripcion } from '../../constants/estructuraEscolar';
-import { getAlumnos, agregarAlumno, actualizarGradoAlumnoRegular } from '../../data/mockAlumnos';
+import {
+    obtenerAlumnosBackend,
+    inscribirAlumnoBackend,
+    reinscribirAlumnoBackend,
+} from '../../services/alumnosService';
 import { IconoGuardar, IconoBuscar } from '../../components/Iconos';
 import './Inscribir.css';
 
@@ -378,6 +382,9 @@ function Inscribir() {
     const [tabActiva, setTabActiva]                 = useState('estudiante');
     const [errores, setErrores]                     = useState({});
     const [mensajeExito, setMensajeExito]           = useState('');
+    const [errorBackend, setErrorBackend]           = useState('');
+    const [guardando, setGuardando]                 = useState(false);
+    const [listaExistente, setListaExistente]       = useState([]);
 
     const [datosForm, setDatosForm] = useState({
         // Sección 1
@@ -431,7 +438,20 @@ function Inscribir() {
         }
     };
 
-    const listaExistente   = getAlumnos();
+    const cargarAlumnosExistentes = async () => {
+        try {
+            const lista = await obtenerAlumnosBackend();
+            setListaExistente(lista);
+        } catch (err) {
+            console.warn('No se pudo cargar la lista de alumnos desde el backend:', err);
+            setListaExistente([]);
+        }
+    };
+
+    useEffect(() => {
+        cargarAlumnosExistentes();
+    }, []);
+
     const resultadosBusqueda = busquedaRegular
         ? listaExistente.filter((a) =>
             sinAcentos(a.nombres).includes(sinAcentos(busquedaRegular)) ||
@@ -495,24 +515,39 @@ function Inscribir() {
         setTabActiva(TABS[tabIndex - 1].id);
     };
 
-    const handleReinscribir = (e) => {
+    const handleReinscribir = async (e) => {
         e.preventDefault();
-        if (!alumnoEncontrado) return;
+        if (!alumnoEncontrado || guardando) return;
         const errPromocion = validarPromocionReinscripcion(alumnoEncontrado.gradoNivel, gradoSeleccionado);
         if (errPromocion) {
             setErrores((prev) => ({ ...prev, gradoReinscripcion: errPromocion }));
             return;
         }
-        actualizarGradoAlumnoRegular(alumnoEncontrado.id, gradoSeleccionado, nuevaSeccion);
-        setMensajeExito(`${alumnoEncontrado.nombres} ${alumnoEncontrado.apellidos} re-inscrito en ${gradoSeleccionado} "${nuevaSeccion}".`);
-        reset();
+        setGuardando(true);
+        setErrorBackend('');
+        try {
+            const exito = await reinscribirAlumnoBackend(alumnoEncontrado, gradoSeleccionado, nuevaSeccion);
+            if (!exito) {
+                setErrorBackend('El servidor no pudo completar la re-inscripción del alumno.');
+                return;
+            }
+            await cargarAlumnosExistentes();
+            setMensajeExito(`${alumnoEncontrado.nombres} ${alumnoEncontrado.apellidos} re-inscrito en ${gradoSeleccionado} "${nuevaSeccion}".`);
+            reset();
+        } catch (err) {
+            console.error('Error al re-inscribir alumno:', err);
+            setErrorBackend(typeof err === 'string' ? err : err?.message || 'Error al conectar con el backend al re-inscribir.');
+        } finally {
+            setGuardando(false);
+        }
     };
 
-    const handleGuardar = (e) => {
+    const handleGuardar = async (e) => {
         if (e) {
             e.preventDefault();
             e.stopPropagation();
         }
+        if (guardando) return;
         const edadExacta = calcularEdad(datosForm.fechaNacimiento);
         const formActualizado = { ...datosForm, edad: edadExacta };
 
@@ -523,14 +558,29 @@ function Inscribir() {
             if (CAMPO_A_TAB[primerCampo]) setTabActiva(CAMPO_A_TAB[primerCampo]);
             return;
         }
-        const creado = agregarAlumno({
-            ...formActualizado,
-            gradoNivel: gradoSeleccionado,
-            turno: turnoNuevo,
-            seccionLiteral: seccionNueva || datosForm.literal || 'A',
-        });
-        setMensajeExito('Alumno Registrado con éxito');
-        reset();
+
+        setGuardando(true);
+        setErrorBackend('');
+        try {
+            const exito = await inscribirAlumnoBackend({
+                ...formActualizado,
+                gradoNivel: gradoSeleccionado,
+                turno: turnoNuevo,
+                seccionLiteral: seccionNueva || datosForm.literal || 'A',
+            });
+            if (!exito) {
+                setErrorBackend('El servidor rechazó el registro del estudiante.');
+                return;
+            }
+            await cargarAlumnosExistentes();
+            setMensajeExito('Alumno Registrado con éxito');
+            reset();
+        } catch (err) {
+            console.error('Error al inscribir alumno:', err);
+            setErrorBackend(typeof err === 'string' ? err : err?.message || 'Error al conectar con el backend al guardar.');
+        } finally {
+            setGuardando(false);
+        }
     };
 
     const reset = () => {
@@ -540,6 +590,7 @@ function Inscribir() {
         setSeccionNueva('');
         setTabActiva('estudiante');
         setErrores({});
+        setErrorBackend('');
         setTimeout(() => setMensajeExito(''), 4500);
     };
 
@@ -596,6 +647,18 @@ function Inscribir() {
             </header>
 
             {mensajeExito && <div className="inscribir-alerta-exito">{mensajeExito}</div>}
+            {errorBackend && (
+                <div
+                    className="inscribir-alerta-exito"
+                    style={{
+                        backgroundColor: 'var(--color-rojo-fondo, #fef2f2)',
+                        borderColor: 'var(--color-rojo, #e63946)',
+                        color: 'var(--color-rojo, #e63946)',
+                    }}
+                >
+                    ⚠ {errorBackend}
+                </div>
+            )}
 
             {/* PASO 1: Tipo de Alumno y Grado Objetivo (si es Nuevo Ingreso) */}
             <div className="inscribir-card-paso1">
@@ -719,10 +782,10 @@ function Inscribir() {
                             <button
                                 type="submit"
                                 className="btn-guardar-inscripcion"
-                                disabled={Boolean(errorPromocionReinscripcion)}
+                                disabled={Boolean(errorPromocionReinscripcion) || guardando}
                                 style={errorPromocionReinscripcion ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
                             >
-                                <IconoGuardar size={18} /><span>Guardar Re-inscripción</span>
+                                <IconoGuardar size={18} /><span>{guardando ? 'Guardando...' : 'Guardar Re-inscripción'}</span>
                             </button>
                         </form>
                     )}
@@ -1146,9 +1209,10 @@ function Inscribir() {
                                 type="button"
                                 key="btn-guardar"
                                 className="btn-guardar-inscripcion"
+                                disabled={guardando}
                                 onClick={handleGuardar}
                             >
-                                <IconoGuardar size={16} /><span>Guardar Inscripción</span>
+                                <IconoGuardar size={16} /><span>{guardando ? 'Guardando...' : 'Guardar Inscripción'}</span>
                             </button>
                         )}
                     </div>

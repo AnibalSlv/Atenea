@@ -14,17 +14,16 @@ const ROLES = {
 };
 
 /**
- * Determina el rol del usuario.
- *
- * TEMPORAL: Mientras el backend no devuelva un campo "Role",
- * el usuario "admin" del mock actúa como Directora.
- * Cuando Aníbal agregue el campo Role al struct User,
- * basta con reemplazar esta función por:
- *   return datosUsuario.Role || ROLES.ADMIN;
+ * Determina el rol del usuario según su nombre de acceso.
+ * En la base de datos inicial los usuarios son: "director", "secretario" y "profesor".
  */
-const determinarRol = (nombreUsuario, _datosUsuario) => {
+const determinarRol = (nombreUsuario) => {
   const nombreNormalizado = nombreUsuario.trim().toLowerCase();
-  if (nombreNormalizado === "admin") {
+  if (
+    nombreNormalizado === "director" ||
+    nombreNormalizado === "directora" ||
+    nombreNormalizado === "admin"
+  ) {
     return ROLES.DIRECTORA;
   }
   return ROLES.ADMIN;
@@ -55,22 +54,7 @@ export function AuthProvider({ children }) {
         return false;
       }
 
-      // Obtener datos del usuario para determinar el rol
-      let datosUsuario = null;
-      try {
-        const resultado = await GetUser(nombreUsuario);
-        // GetUser devuelve [User|null, boolean]
-        if (resultado) {
-          datosUsuario = resultado;
-        }
-      } catch (err) {
-        console.warn(
-          "No se pudieron obtener datos del usuario, continuando con rol por defecto:",
-          err,
-        );
-      }
-
-      const rol = determinarRol(nombreUsuario, datosUsuario);
+      const rol = determinarRol(nombreUsuario);
 
       setUsuario({
         nombre: nombreUsuario,

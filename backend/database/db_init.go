@@ -131,7 +131,7 @@ func tableStudent(db *sql.DB, ctx context.Context) error {
 			"school_suplies"	INTEGER,
 			"state"	INTEGER,
 			PRIMARY KEY("ID_school"),
-			FOREIGN KEY("classroom") REFERENCES "clashroom"("ID"),
+			FOREIGN KEY("classroom") REFERENCES "classroom"("ID"),
 			FOREIGN KEY("father_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("mother_fk") REFERENCES "parent"("CI"),
 			FOREIGN KEY("representative_fk") REFERENCES "parent"("CI")

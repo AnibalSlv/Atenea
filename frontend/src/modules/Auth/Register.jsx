@@ -46,18 +46,9 @@ function Register() {
     setCargando(true);
 
     try {
-      const exito = await RegistrarUsuario(usuarioLimpio, contrasenaLimpia);
-      if (exito) {
-        alert("¡Cuenta creada exitosamente! Ahora puedes iniciar sesión.");
-        navigate("/login", { replace: true });
-      } else {
-        setError(
-          "No se pudo crear la cuenta. Intenta con otro nombre de usuario.",
-        );
-      }
-    } catch (err) {
-      console.error("Error de conexión con el backend:", err);
-      setError("No se pudo conectar con el servidor.");
+      setError(
+        "El registro de nuevos usuarios está deshabilitado temporalmente. Solicita tu acceso en Dirección.",
+      );
     } finally {
       setCargando(false);
     }

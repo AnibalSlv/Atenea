@@ -31,7 +31,7 @@ func getAllStudents(ctx context.Context, db *sql.DB) ([]dto.Student, error) {
 			"age",
 			"nationality",
 			"address",
-			"clashroom",
+			"classroom",
 			"note",
 			"right",
 			"left",
