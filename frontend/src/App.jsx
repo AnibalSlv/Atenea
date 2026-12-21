@@ -11,6 +11,7 @@ import Perfil from './modules/Perfil/Perfil';
 import Alumnos from './modules/Alumnos/Alumnos';
 import Inscribir from './modules/Inscribir/Inscribir';
 import Retirar from './modules/Retirar';
+import Estadisticas from './modules/Estadisticas';
 import './App.css';
 
 /**
@@ -64,15 +65,7 @@ function App() {
                                     />
                                 }
                             />
-                            <Route
-                                path="graficos"
-                                element={
-                                    <PlaceholderModulo
-                                        nombre="Gráficos y Reportes"
-                                        icono="📊"
-                                    />
-                                }
-                            />
+                            <Route path="graficos" element={<Estadisticas />} />
                             <Route
                                 path="cupos"
                                 element={

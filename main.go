@@ -57,6 +57,7 @@ func main() {
 			BackendManager.Withdraw,
 			BackendManager.Obtain,
 			BackendManager.ObtainGrade,
+			BackendManager.Statistics,
 		},
 	})
 

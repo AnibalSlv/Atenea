@@ -12,6 +12,7 @@ type BackendManager struct {
 	Update      *services.StudentUpdateService
 	Obtain      *services.StudentListService
 	ObtainGrade *services.GradeService
+	Statistics  *services.StatisticsService
 }
 
 func NewBackendManager(db *sql.DB) *BackendManager {
@@ -22,5 +23,6 @@ func NewBackendManager(db *sql.DB) *BackendManager {
 		Update:      services.NewUpdateService(db),
 		Obtain:      services.NewStudentListService(db),
 		ObtainGrade: services.NewGradeService(db),
+		Statistics:  services.NewStatisticsService(db),
 	}
 }

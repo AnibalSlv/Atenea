@@ -1,0 +1,636 @@
+/* ====================================================================
+   MÓDULO ESTADÍSTICAS Y REPORTES — U.E.M. GREGORIO ROMERO
+   Estilos basados exclusivamente en variables de frontend/src/styles/theme.css
+   ==================================================================== */
+
+.estadisticas-contenedor {
+    font-family: "Nunito", sans-serif;
+    max-width: 1540px;
+    margin: 0 auto;
+    padding: 0 1.4rem 2.2rem;
+    box-sizing: border-box;
+    width: 100%;
+    color: var(--color-texto-principal);
+}
+
+/* ─── Banner Superior (referencia Dashboard) ────────────────────── */
+.est-banner {
+    background: linear-gradient(135deg, var(--color-sidebar-dark) 0%, var(--color-sidebar) 100%);
+    border-radius: var(--radio-tarjeta);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    box-shadow: var(--sombra-card);
+    margin-bottom: 1.2rem;
+    color: var(--color-blanco);
+}
+
+.est-banner-izq {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.est-banner-escudo {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radio-pequeno);
+    background-color: var(--color-acento-azul);
+    border: 1px solid var(--color-borde);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-blanco);
+    flex-shrink: 0;
+}
+
+.est-banner-titulos {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    text-align: left;
+}
+
+.est-banner-institucion {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    color: var(--color-varon-fondo);
+    text-transform: uppercase;
+}
+
+.est-banner-titulo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.2;
+    color: var(--color-blanco);
+}
+
+.est-banner-der {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.est-banner-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background-color: var(--color-sidebar-dark);
+    border: 1px solid var(--color-varon-fondo);
+    color: var(--color-blanco);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--radio-pildora);
+}
+
+.est-banner-pill--demo {
+    background-color: var(--color-amarillo-fondo);
+    border-color: var(--color-amarillo);
+    color: var(--color-amarillo);
+}
+
+/* ─── Tarjeta Base ──────────────────────────────────────────────── */
+.est-card {
+    background-color: var(--color-blanco);
+    border-radius: var(--radio-tarjeta);
+    padding: 1.25rem 1.4rem;
+    box-shadow: var(--sombra-card);
+    border: 1px solid var(--color-borde);
+    margin-bottom: 1.15rem;
+    text-align: left;
+}
+
+.est-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.est-card-titulo {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--color-texto-principal);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.est-card-subtitulo {
+    font-size: 0.78rem;
+    color: var(--color-texto-secundario);
+    margin: 0.2rem 0 0;
+}
+
+/* ─── Filtros Globales ──────────────────────────────────────────── */
+.est-filtros-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    gap: 0.75rem;
+    align-items: end;
+}
+
+.est-campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.est-campo label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-texto-secundario);
+}
+
+.est-select,
+.est-input {
+    height: 38px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-pequeno);
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+    font-size: 0.85rem;
+    font-weight: 600;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.est-select:focus,
+.est-input:focus {
+    border-color: var(--color-acento-azul);
+    background-color: var(--color-blanco);
+}
+
+.est-btn {
+    height: 38px;
+    padding: 0 1rem;
+    border-radius: var(--radio-pequeno);
+    border: 1px solid var(--color-borde);
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+    font-size: 0.83rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.est-btn:hover {
+    background-color: var(--color-fondo);
+    border-color: var(--color-texto-mutado);
+}
+
+.est-btn--primario {
+    background-color: var(--color-sidebar);
+    border-color: var(--color-sidebar);
+    color: var(--color-blanco);
+}
+
+.est-btn--primario:hover {
+    background-color: var(--color-sidebar-dark);
+    border-color: var(--color-sidebar-dark);
+    color: var(--color-blanco);
+}
+
+/* ─── Pestañas ──────────────────────────────────────────────────── */
+.est-tabs {
+    display: flex;
+    gap: 0.4rem;
+    background-color: var(--color-blanco);
+    padding: 0.4rem;
+    border-radius: var(--radio-tarjeta);
+    box-shadow: var(--sombra-card);
+    border: 1px solid var(--color-borde);
+    margin-bottom: 1.15rem;
+    overflow-x: auto;
+}
+
+.est-tab {
+    flex: 1 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.6rem 0.9rem;
+    border: none;
+    border-radius: var(--radio-pequeno);
+    background: transparent;
+    color: var(--color-texto-secundario);
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.est-tab:hover {
+    background-color: var(--color-superficie);
+    color: var(--color-texto-principal);
+}
+
+.est-tab--activa {
+    background-color: var(--color-sidebar);
+    color: var(--color-blanco);
+}
+
+.est-tab--activa:hover {
+    background-color: var(--color-sidebar-dark);
+    color: var(--color-blanco);
+}
+
+/* ─── Tarjetas KPI ──────────────────────────────────────────────── */
+.est-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.15rem;
+}
+
+.est-kpis--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.est-kpi {
+    background-color: var(--color-blanco);
+    border-radius: var(--radio-tarjeta);
+    padding: 1rem 1.2rem;
+    box-shadow: var(--sombra-card);
+    border: 1px solid var(--color-borde);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    text-align: left;
+}
+
+.est-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--color-texto-secundario);
+}
+
+.est-kpi-valor {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--color-texto-principal);
+}
+
+.est-kpi-valor--varon {
+    color: var(--color-varon);
+}
+
+.est-kpi-valor--hembra {
+    color: var(--color-hembra);
+}
+
+.est-kpi-valor--verde {
+    color: var(--color-verde);
+}
+
+.est-kpi-valor--primario {
+    color: var(--color-sidebar);
+}
+
+.est-kpi-sub {
+    font-size: 0.75rem;
+    color: var(--color-texto-mutado);
+    font-weight: 600;
+}
+
+/* ─── Leyenda y Gráficos CSS/SVG propios ────────────────────────── */
+.est-leyenda {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-texto-secundario);
+}
+
+.est-leyenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.est-punto {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radio-pildora);
+    display: inline-block;
+}
+
+.est-punto--varon {
+    background-color: var(--color-varon);
+}
+
+.est-punto--hembra {
+    background-color: var(--color-hembra);
+}
+
+.est-barras-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.est-barra-fila {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 74px;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.est-barra-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--color-texto-principal);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.est-barra-track {
+    height: 16px;
+    background-color: var(--color-fondo);
+    border-radius: var(--radio-pildora);
+    display: flex;
+    overflow: hidden;
+}
+
+.est-barra-seg {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.est-barra-seg--varon {
+    background-color: var(--color-varon);
+}
+
+.est-barra-seg--hembra {
+    background-color: var(--color-hembra);
+}
+
+.est-barra-seg--primario {
+    background-color: var(--color-sidebar);
+}
+
+.est-barra-valor {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--color-texto-secundario);
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Gráfico SVG de barras semanales */
+.est-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.est-svg-chart {
+    width: 100%;
+    height: auto;
+    min-width: 480px;
+    display: block;
+}
+
+/* Grid de 2 columnas para gráficos + resumen */
+.est-grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1.15rem;
+    align-items: start;
+}
+
+/* ─── Tablas ────────────────────────────────────────────────────── */
+.est-tabla-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.est-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+}
+
+.est-tabla th,
+.est-tabla td {
+    padding: 0.62rem 0.65rem;
+    border-bottom: 1px solid var(--color-borde);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.est-tabla thead th {
+    background-color: var(--color-superficie);
+    color: var(--color-texto-secundario);
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.est-tabla tbody tr:hover {
+    background-color: var(--color-superficie);
+}
+
+.est-tabla tfoot td {
+    background-color: var(--color-superficie);
+    font-weight: 800;
+    border-top: 2px solid var(--color-borde);
+    border-bottom: none;
+}
+
+.est-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.est-txt-varon {
+    color: var(--color-varon);
+    font-weight: 700;
+}
+
+.est-txt-hembra {
+    color: var(--color-hembra);
+    font-weight: 700;
+}
+
+.est-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.55rem;
+    border-radius: var(--radio-pildora);
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.est-badge--varon {
+    background-color: var(--color-varon-fondo);
+    color: var(--color-varon);
+}
+
+.est-badge--hembra {
+    background-color: var(--color-hembra-fondo);
+    color: var(--color-hembra);
+}
+
+.est-badge--feriado {
+    background-color: var(--color-amarillo-fondo);
+    color: var(--color-texto-principal);
+}
+
+.est-badge--verde {
+    background-color: var(--color-verde-fondo);
+    color: var(--color-verde);
+}
+
+/* ─── Avisos e Info ─────────────────────────────────────────────── */
+.est-aviso {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radio-pequeno);
+    border: 1px solid var(--color-borde);
+    background-color: var(--color-superficie);
+    color: var(--color-texto-secundario);
+    font-size: 0.82rem;
+    margin-bottom: 1rem;
+    text-align: left;
+}
+
+.est-aviso--alerta {
+    background-color: var(--color-amarillo-fondo);
+    border-color: var(--color-amarillo);
+    color: var(--color-texto-principal);
+}
+
+.est-aviso--error {
+    background-color: var(--color-rojo-fondo);
+    border-color: var(--color-rojo);
+    color: var(--color-rojo);
+}
+
+/* ─── Estados: Carga, Vacío y Error ─────────────────────────────── */
+.est-estado {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 2.6rem 1.5rem;
+    text-align: center;
+    background-color: var(--color-blanco);
+    border-radius: var(--radio-tarjeta);
+    box-shadow: var(--sombra-card);
+    border: 1px solid var(--color-borde);
+    color: var(--color-texto-secundario);
+}
+
+.est-estado-titulo {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--color-texto-principal);
+}
+
+.est-estado-texto {
+    margin: 0;
+    font-size: 0.85rem;
+    max-width: 420px;
+}
+
+.est-spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radio-pildora);
+    border: 3px solid var(--color-borde);
+    border-top-color: var(--color-sidebar);
+    animation: est-girar 0.8s linear infinite;
+}
+
+@keyframes est-girar {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ─── Barra del Formato Mensual ─────────────────────────────────── */
+.est-formato-barra {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 170px auto;
+    gap: 0.8rem;
+    align-items: end;
+    margin-bottom: 1rem;
+}
+
+.est-formato-preview {
+    width: 100%;
+    overflow-x: auto;
+    padding: 0.9rem;
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-tarjeta);
+}
+
+/* ─── Adaptación a ventana mínima 1024x768 ──────────────────────── */
+@media (max-width: 1120px) {
+    .estadisticas-contenedor {
+        padding: 0 1rem 1.8rem;
+    }
+
+    .est-filtros-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .est-grid-2 {
+        grid-template-columns: 1fr;
+    }
+
+    .est-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .est-formato-barra {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 780px) {
+    .est-filtros-grid,
+    .est-kpis,
+    .est-kpis--3,
+    .est-formato-barra {
+        grid-template-columns: 1fr;
+    }
+
+    .est-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
